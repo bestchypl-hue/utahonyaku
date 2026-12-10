@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// วางไฟล์นี้ใน Firebase Console → Firestore Database → Rules
+// UID เจ้าของ = ค่าเดียวกับ OWNER_UID ใน js/config.js
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.uid == 'taADmGyqjGZfglGYtgeVa8pFtPa2';
+    }
+
+    match /songs/{songId} {
+      // ทุกคนอ่านได้ / แก้ไขได้เฉพาะเจ้าของ
+      allow read: if true;
+      allow write: if isOwner();
+
+      match /comments/{commentId} {
+        allow read: if true;
+        // คนที่ล็อกอินด้วย Google แสดงความเห็นได้ (ในชื่อตัวเองเท่านั้น)
+        allow create: if request.auth != null
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.keys().hasOnly(['sectionId', 'text', 'uid', 'name', 'photo', 'createdAt']);
+        // ลบได้: เจ้าของเว็บ หรือ คนเขียนความเห็นนั้นเอง
+        allow delete: if isOwner()
+          || (request.auth != null && resource.data.uid == request.auth.uid);
+      }
+    }
+  }
+}
