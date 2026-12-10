@@ -26,7 +26,20 @@ const canEdit = () => !!S.store?.isOwner;
 const cur = () => (S.mode === 'edit' && S.draft ? S.draft : S.songs.find((s) => s.id === S.songId));
 
 /* ═══════════════ model helpers ═══════════════ */
-export const secStatus = (s) => (s.done ? 'done' : (s.th || '').trim() ? 'draft' : 'todo');
+// คำแปลเก็บทีละบรรทัดคู่กับบรรทัดญี่ปุ่น — บรรทัดที่เป็น "↑" = ต่อจากบรรทัดบน (ใช้คำแปลเดียวกัน)
+const JOIN = '↑';
+const hasThText = (th) => !!(th || '').split('\n').some((l) => l.trim() && l.trim() !== JOIN);
+const thOf = (v) => (v && v.trim() !== JOIN ? v : '');
+function lineGroups(jp, th) {
+  const out = []; let g = null;
+  jp.forEach((l, i) => {
+    if (!l.trim()) { g = null; out.push({ gap: true }); return; }
+    if (g && (th[i] || '').trim() === JOIN) g.lines.push(i);
+    else { g = { start: i, lines: [i] }; out.push(g); }
+  });
+  return out;
+}
+export const secStatus = (s) => (s.done ? 'done' : hasThText(s.th) ? 'draft' : 'todo');
 function progress(song) {
   const secs = song?.sections || [];
   let done = 0, draft = 0;
@@ -585,15 +598,15 @@ function renderRead(main) {
     </div>
     ${s.sections.length ? s.sections.map((sec) => {
       const jp = (sec.jp || '').split('\n'), th = (sec.th || '').split('\n');
-      const n = Math.max(jp.length, th.length);
-      const hasTh = !!(sec.th || '').trim();
-      const rows = [];
-      for (let i = 0; i < n; i++) {
-        const a = jp[i] ?? '', b = th[i] ?? '';
-        if (!a.trim() && !b.trim()) { rows.push('<div class="line-gap"></div>'); continue; }
-        const r = renderJP(a, vocab, S.furi);
-        rows.push(`<div class="line" data-li="${i}"><div class="jp ${r.ruby ? 'has-ruby' : ''}">${r.html || '&nbsp;'}</div>${hasTh ? `<div class="th">${esc(b) || '&nbsp;'}</div>` : ''}</div>`);
-      }
+      const hasTh = hasThText(sec.th);
+      const jpDiv = (i) => { const r = renderJP(jp[i], vocab, S.furi); return `<div class="jp ${r.ruby ? 'has-ruby' : ''}">${r.html || '&nbsp;'}</div>`; };
+      const rows = lineGroups(jp, th).map((g) => {
+        if (g.gap) return '<div class="line-gap"></div>';
+        const thDiv = hasTh ? `<div class="th">${esc(thOf(th[g.start])) || '&nbsp;'}</div>` : '';
+        if (g.lines.length === 1) return `<div class="line" data-li="${g.start}">${jpDiv(g.start)}${thDiv}</div>`;
+        return `<div class="line-group"><div class="lg-jp">${g.lines.map((i) => `<div class="line" data-li="${i}">${jpDiv(i)}</div>`).join('')}</div>${thDiv}</div>`;
+      });
+      for (let i = jp.length; i < th.length; i++) if (thOf(th[i]).trim()) rows.push(`<div class="line"><div class="th">${esc(th[i])}</div></div>`);
       const nC = S.comments.filter((c) => c.sectionId === sec.id).length;
       const open = S.openCmts.has(sec.id);
       return `<section class="card sec-card ${sec.id === S.activeSid ? 'is-active' : ''}" id="sec-${sec.id}" data-sid="${sec.id}">
@@ -635,7 +648,7 @@ function renderEdit(main) {
     <div class="edit-toolbar">
       <span class="save-state saved" id="save-state">${icon('check')} 保存済み</span>
       <span class="spacer"></span>
-      <span class="hint kb"><kbd>Enter</kbd> 次の行 · <kbd>Alt</kbd>+<kbd>K</kbd> 再生/停止 · <kbd>J</kbd>/<kbd>L</kbd> ±5秒</span>
+      <span class="hint kb"><kbd>Enter</kbd> 次の行 · <kbd>Alt</kbd>+<kbd>K</kbd> 再生/停止 · <kbd>J</kbd>/<kbd>L</kbd> ±5秒 · ${icon('link')} 行をつなげて訳す</span>
       <button class="btn sm" data-act="sync-start">${icon('clock')} 行ごとにタイミング</button>
       <button class="btn sm" data-act="import">${icon('file')} 歌詞をまとめて貼り付け</button>
       <button class="btn sm primary" data-act="add-sec">${icon('plus')} パートを追加</button>
@@ -676,13 +689,20 @@ function cardHTML(sec) {
 function rowsHTML(sec) {
   const jp = (sec.jp || '').split('\n'), th = (sec.th || '').split('\n'), vocab = S.draft.vocab || [];
   const extra = th.slice(jp.length).filter((l) => l.trim());
-  return `<div class="tr-rows">${jp.map((l, i) => {
-    if (!l.trim()) return '<div class="tr-gap"></div>';
-    const r = renderJP(l, vocab, S.furi);
-    const t = lineTime(sec, i);
-    return `<div class="tr-row line" data-li="${i}">
-      <div class="tr-jp">${t != null ? `<button class="tr-play" data-act="lt" data-li="${i}" tabindex="-1" title="この行を再生 (${fmtTime(t, 2)})">${icon('play')}</button>` : '<span></span>'}<div class="jp ${r.ruby ? 'has-ruby' : ''}">${r.html}</div></div>
-      <textarea class="thl" data-f="thl" data-li="${i}" rows="1" placeholder="タイ語訳…">${esc(th[i] || '')}</textarea>
+  return `<div class="tr-rows">${lineGroups(jp, th).map((g) => {
+    if (g.gap) return '<div class="tr-gap"></div>';
+    const jps = g.lines.map((i) => {
+      const r = renderJP(jp[i], vocab, S.furi);
+      const t = lineTime(sec, i);
+      const joined = i !== g.start, canJoin = i > 0 && !!(jp[i - 1] || '').trim();
+      const jb = joined || canJoin
+        ? `<button class="tr-join ${joined ? 'on' : ''}" data-act="${joined ? 'unjoin' : 'join'}" data-li="${i}" tabindex="-1" title="${joined ? '切り離す（別々に訳す）' : '前の行とつなげる（1つの訳にまとめる）'}">${icon(joined ? 'x' : 'link')}</button>`
+        : '<span></span>';
+      return `<div class="tr-jp line" data-li="${i}">${t != null ? `<button class="tr-play" data-act="lt" data-li="${i}" tabindex="-1" title="この行を再生 (${fmtTime(t, 2)})">${icon('play')}</button>` : '<span></span>'}<div class="jp ${r.ruby ? 'has-ruby' : ''}">${r.html}</div>${jb}</div>`;
+    }).join('');
+    return `<div class="tr-row ${g.lines.length > 1 ? 'tr-group' : ''}">
+      <div class="tr-jps">${jps}</div>
+      <textarea class="thl" data-f="thl" data-li="${g.start}" rows="1" placeholder="${g.lines.length > 1 ? `${g.lines.length} 行まとめてタイ語訳…` : 'タイ語訳…'}">${esc(thOf(th[g.start]))}</textarea>
     </div>`;
   }).join('')}
   ${extra.length ? `<div class="tr-extra">⚠️ 対応する日本語の行がない訳が ${extra.length} 行あります: ${esc(extra.join(' / '))}</div>` : ''}</div>`;
@@ -690,8 +710,9 @@ function rowsHTML(sec) {
 function updateCount(sec) {
   const el = document.querySelector(`#sec-${sec.id} [data-count]`); if (!el) return;
   const jp = (sec.jp || '').split('\n'), th = (sec.th || '').split('\n');
-  const idx = jp.map((l, i) => (l.trim() ? i : -1)).filter((i) => i >= 0);
-  const n = idx.filter((i) => (th[i] || '').trim()).length;
+  const groups = lineGroups(jp, th).filter((g) => !g.gap);
+  const idx = groups.flatMap((g) => g.lines);
+  const n = groups.filter((g) => thOf(th[g.start]).trim()).reduce((a, g) => a + g.lines.length, 0);
   el.textContent = idx.length ? `翻訳済み ${n}/${idx.length} 行` : '';
   el.classList.toggle('full', !!idx.length && n === idx.length);
 }
@@ -1368,6 +1389,21 @@ function bindGlobal() {
         return renderSync($('#song-main'));
       }
       case 'lt': { const tt = lineTime(sec, +t.dataset.li); if (tt != null) S.player?.seek(tt, true); return; }
+      case 'join': case 'unjoin': {
+        const i = +t.dataset.li, th = (sec.th || '').split('\n');
+        while (th.length <= i) th.push('');
+        let g = i;
+        if (act === 'join') {
+          g = i - 1; while (g > 0 && th[g].trim() === JOIN) g--;
+          const mine = thOf(th[i]).trim();
+          th[g] = [thOf(th[g]).trim(), mine].filter(Boolean).join(' ');
+          th[i] = JOIN;
+        } else th[i] = '';
+        while (th.length && !th[th.length - 1].trim()) th.pop();
+        sec.th = th.join('\n');
+        rerenderCard(sec, `.thl[data-li="${g}"]`);
+        touch(); return;
+      }
       case 'jp-edit': {
         const editing = S.jpEdit.has(sec.id) || !(sec.jp || '').trim();
         if (editing) {
