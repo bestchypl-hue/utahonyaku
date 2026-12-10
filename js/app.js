@@ -212,7 +212,7 @@ function renderHome() {
     </section>
 
     <section class="dash-row">
-      ${cont ? continueCard(cont) : `<div class="card continue" style="cursor:default"><div class="ct-meta"><p class="eyebrow">${icon('sparkle')} เริ่มต้น</p><h3 style="font-family:var(--f-head);font-weight:500">${owner ? 'เปิดโปรเจกต์แรกของคุณ' : 'ทุกเพลงแปลเสร็จแล้ว'}</h3><p>${owner ? 'วางลิงก์ YouTube + เนื้อเพลงญี่ปุ่น ระบบจะแบ่งท่อนให้อัตโนมัติ' : 'ลองเปิดอ่านเพลงด้านล่างได้เลย'}</p></div></div>`}
+      ${cont ? continueCard(cont) : `<div class="card continue" style="cursor:default"><div class="ct-meta"><p class="eyebrow">${icon('sparkle')} เริ่มต้น</p><h3 style="font-family:var(--f-head);font-weight:500">${!songs.length ? (owner ? 'เปิดโปรเจกต์แรกของคุณ' : 'ยังไม่มีเพลงแปล') : 'ทุกเพลงแปลเสร็จแล้ว'}</h3><p>${!songs.length ? (owner ? 'วางลิงก์ YouTube + เนื้อเพลงญี่ปุ่น ระบบจะแบ่งท่อนให้อัตโนมัติ' : 'กำลังแปลอยู่ แวะกลับมาดูใหม่เร็ว ๆ นี้') : (owner ? 'เปิดโปรเจกต์เพลงใหม่ได้เลย' : 'ลองเปิดอ่านเพลงด้านล่างได้เลย')}</p></div></div>`}
       <div class="card recent-words">
         <p class="block-title">${icon('bookmark')} คำศัพท์ล่าสุด</p>
         ${recent.length ? `<div class="word-chips">${recent.map((v) => `<a class="wchip" href="#/song/${v.songId}"><b>${esc(v.word)}</b><span>${esc(v.meaningTh || v.senses?.[0]?.glosses?.[0] || '')}</span></a>`).join('')}</div>`
