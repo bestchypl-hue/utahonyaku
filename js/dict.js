@@ -20,17 +20,31 @@ async function jpost(kind, query) {
 }
 
 const POS = {
-  Noun: 'คำนาม', Verb: 'คำกริยา', Adjective: 'คำคุณศัพท์', Adverb: 'คำวิเศษณ์', AdverbTo: 'คำวิเศษณ์ (と)',
-  Expr: 'สำนวน', Particle: 'คำช่วย', Pronoun: 'สรรพนาม', Conjunction: 'คำเชื่อม', Interjection: 'คำอุทาน',
-  Suffix: 'ปัจจัย (ต่อท้าย)', Prefix: 'อุปสรรค (นำหน้า)', Counter: 'ลักษณนาม', Numeric: 'ตัวเลข',
-  Auxilary: 'คำช่วย', AuxilaryVerb: 'กริยานุเคราะห์', AuxilaryAdj: 'คุณศัพท์นุเคราะห์', Copula: 'คำเชื่อม (だ)',
+  Noun: '名詞', Verb: '動詞', Adjective: '形容詞', Adverb: '副詞', AdverbTo: '副詞（と）',
+  Expr: '表現', Particle: '助詞', Pronoun: '代名詞', Conjunction: '接続詞', Interjection: '感動詞',
+  Suffix: '接尾辞', Prefix: '接頭辞', Counter: '助数詞', Numeric: '数詞',
+  Auxilary: '補助', AuxilaryVerb: '助動詞', AuxilaryAdj: '補助形容詞', Copula: '繋辞（だ）',
   Unclassified: '',
 };
 const SUB = {
-  Ichidan: 'กลุ่ม 2', Godan: 'กลุ่ม 1', Transitive: 'สกรรมกริยา', Intransitive: 'อกรรมกริยา',
+  Ichidan: '一段', Godan: '五段', Transitive: '他動詞', Intransitive: '自動詞',
   Keiyoushi: 'い-adj', Na: 'な-adj', No: 'の-adj', Suru: 'する', SuruIncluded: 'する', SuruSpecial: 'する',
-  Kuru: 'くる', Irregular: 'ผันพิเศษ', Normal: '', Pren: '連体詞', Taru: 'たる', Ku: 'く', Shiku: 'しく',
+  Kuru: 'くる', Irregular: '不規則', Normal: '', Pren: '連体詞', Taru: 'たる', Ku: 'く', Shiku: 'しく',
 };
+
+// Words saved before the Japanese UI stored Thai labels — map them on display.
+const LEGACY = [
+  ['คำวิเศษณ์ (と)', '副詞（と）'], ['ปัจจัย (ต่อท้าย)', '接尾辞'], ['อุปสรรค (นำหน้า)', '接頭辞'], ['คำเชื่อม (だ)', '繋辞（だ）'],
+  ['คุณศัพท์นุเคราะห์', '補助形容詞'], ['กริยานุเคราะห์', '助動詞'], ['สกรรมกริยา', '他動詞'], ['อกรรมกริยา', '自動詞'],
+  ['คำคุณศัพท์', '形容詞'], ['คำวิเศษณ์', '副詞'], ['คำกริยา', '動詞'], ['คำนาม', '名詞'], ['คำช่วย', '助詞'],
+  ['สรรพนาม', '代名詞'], ['คำเชื่อม', '接続詞'], ['คำอุทาน', '感動詞'], ['ลักษณนาม', '助数詞'], ['ตัวเลข', '数詞'],
+  ['สำนวน', '表現'], ['ผันพิเศษ', '不規則'], ['กลุ่ม 2', '一段'], ['กลุ่ม 1', '五段'], ['คุณศัพท์', '形容詞'], ['กริยา', '動詞'], ['นาม', '名詞'],
+];
+export function posJa(s) {
+  if (!s || !/[\u0e00-\u0e7f]/.test(s)) return s;
+  for (const [th, ja] of LEGACY) s = s.split(th).join(ja);
+  return s;
+}
 
 function posLabel(p) {
   if (typeof p === 'string') return POS[p] ?? p;

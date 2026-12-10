@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-//  ตั้งค่า Utayaku
+//  ตั้งค่า Kashiyaku
 //  • ถ้า firebaseConfig = null  → "โหมดทดลอง" เก็บข้อมูลในเบราว์เซอร์เครื่องนี้เท่านั้น
 //  • ใส่ค่า config จาก Firebase Console แล้ว → ข้อมูลออนไลน์ คนอื่นเปิดดูได้
 //  ดูขั้นตอนเต็มใน README.md
@@ -19,4 +19,4 @@ export const firebaseConfig = {
 // ต้องใส่ค่าเดียวกันใน firestore.rules ด้วย
 export const OWNER_UID = "taADmGyqjGZfglGYtgeVa8pFtPa2";
 
-export const SITE_TITLE = "Utayaku";
+export const SITE_TITLE = "カシヤク";

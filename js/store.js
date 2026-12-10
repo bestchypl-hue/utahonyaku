@@ -4,7 +4,9 @@ import { firebaseConfig, OWNER_UID } from './config.js';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2';
 
 export async function createStore() {
-  if (firebaseConfig && firebaseConfig.apiKey) {
+  // ?local ในลิงก์ = ใช้โหมดทดลอง (เก็บในเบราว์เซอร์) ไว้ลองดีไซน์โดยไม่แตะฐานข้อมูลจริง
+  const forceLocal = new URLSearchParams(location.search).has('local');
+  if (!forceLocal && firebaseConfig && firebaseConfig.apiKey) {
     try { return await createFirebaseStore(); }
     catch (e) { console.error('Firebase init failed, fallback to local', e); }
   }
@@ -21,7 +23,7 @@ function createLocalStore() {
   let songs = load(K.songs, {});
   let comments = load(K.cmts, {});
   let guest = load(K.guest, false);
-  const me = { uid: 'local-owner', name: 'ฉัน', photo: '' };
+  const me = { uid: 'local-owner', name: '自分', photo: '' };
   const songSubs = new Set(), authSubs = new Set(), cSubs = new Map();
   const user = () => (guest ? null : me);
   const emitSongs = () => songSubs.forEach((f) => f(Object.values(songs).map(strip)));
@@ -76,7 +78,7 @@ async function createFirebaseStore() {
   const authSubs = new Set();
   au.onAuthStateChanged(auth, (u) => {
     authKnown = true;
-    user = u ? { uid: u.uid, name: u.displayName || 'ผู้ใช้', photo: u.photoURL || '' } : null;
+    user = u ? { uid: u.uid, name: u.displayName || 'ユーザー', photo: u.photoURL || '' } : null;
     authSubs.forEach((f) => f(user));
   });
 

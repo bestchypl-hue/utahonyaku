@@ -52,11 +52,11 @@ export const kanjiOf = (s) => [...new Set([...(s || '')].filter(isKanji))];
 export function timeAgo(ts) {
   if (!ts) return '';
   const s = (Date.now() - ts) / 1000;
-  if (s < 60) return 'เมื่อสักครู่';
-  if (s < 3600) return `${Math.floor(s / 60)} นาทีที่แล้ว`;
-  if (s < 86400) return `${Math.floor(s / 3600)} ชม.ที่แล้ว`;
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)} วันที่แล้ว`;
-  return new Date(ts).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+  if (s < 60) return 'たった今';
+  if (s < 3600) return `${Math.floor(s / 60)} 分前`;
+  if (s < 86400) return `${Math.floor(s / 3600)} 時間前`;
+  if (s < 86400 * 7) return `${Math.floor(s / 86400)} 日前`;
+  return new Date(ts).toLocaleDateString('ja-JP', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export function ls(key, def) {
@@ -105,6 +105,7 @@ const P = {
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  note: '<path d="M9 17.5V5.8l11-2.3v11.7"/><path d="M9 9.6l11-2.3"/><circle cx="6.4" cy="17.6" r="2.6" fill="currentColor"/><circle cx="17.4" cy="15.3" r="2.6" fill="currentColor"/>',
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   sparkle: '<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/>',
   up: '<path d="m18 15-6-6-6 6"/>',
@@ -144,7 +145,7 @@ export function openModal({ title = '', body = '', wide = false, onMount, onClos
   const wrap = document.createElement('div');
   wrap.className = 'modal-wrap';
   wrap.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">
-      <div class="modal-head"><h3>${title}</h3><button class="icon-btn" data-close aria-label="ปิด">${icon('x')}</button></div>
+      <div class="modal-head"><h3>${title}</h3><button class="icon-btn" data-close aria-label="閉じる">${icon('x')}</button></div>
       <div class="modal-body">${body}</div></div>`;
   document.body.appendChild(wrap);
   document.body.classList.add('no-scroll');
@@ -165,13 +166,13 @@ export function openModal({ title = '', body = '', wide = false, onMount, onClos
   return api;
 }
 
-export function confirmDialog(message, { ok = 'ตกลง', danger = false, title = 'ยืนยัน' } = {}) {
+export function confirmDialog(message, { ok = 'OK', danger = false, title = '確認' } = {}) {
   return new Promise((resolve) => {
     let done = false;
     const m = openModal({
       title,
       body: `<p class="confirm-msg">${message}</p>
-        <div class="modal-actions"><button class="btn ghost" data-no>ยกเลิก</button>
+        <div class="modal-actions"><button class="btn ghost" data-no>キャンセル</button>
         <button class="btn ${danger ? 'danger' : 'primary'}" data-yes>${ok}</button></div>`,
       onClose: () => { if (!done) resolve(false); },
     });

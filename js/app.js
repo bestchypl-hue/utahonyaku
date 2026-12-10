@@ -40,7 +40,7 @@ function songState(song) {
   if (p.done + p.draft > 0) return 'progress';
   return 'new';
 }
-const STATE_TH = { done: 'แปลเสร็จแล้ว', progress: 'กำลังแปล', new: 'ยังไม่เริ่ม' };
+const STATE_TH = { done: '翻訳完了', progress: '翻訳中', new: '未着手' };
 const newSection = (label = '', jp = '') => ({ id: uid(), label, jp, th: '', time: null, done: false, note: '' });
 
 function splitLyrics(text) {
@@ -49,11 +49,11 @@ function splitLyrics(text) {
     const lines = b.split('\n');
     const m = lines[0].trim().match(/^[\[【(（](.{1,24})[\]】)）]$/);
     if (m && lines.length > 1) return newSection(m[1].trim(), lines.slice(1).join('\n'));
-    return newSection(`ท่อน ${i + 1}`, b);
+    return newSection(`パート ${i + 1}`, b);
   });
 }
 const progBar = (p) =>
-  `<div class="progress" title="เสร็จ ${p.done} · ร่าง ${p.draft} · ยังไม่แปล ${p.todo}"><i class="done" style="width:${p.total ? (p.done / p.total) * 100 : 0}%"></i><i class="draft" style="width:${p.total ? (p.draft / p.total) * 100 : 0}%"></i></div>`;
+  `<div class="progress" title="完了 ${p.done} · 下書き ${p.draft} · 未翻訳 ${p.todo}"><i class="done" style="width:${p.total ? (p.done / p.total) * 100 : 0}%"></i><i class="draft" style="width:${p.total ? (p.draft / p.total) * 100 : 0}%"></i></div>`;
 const avatar = (u, cls = '') =>
   `<span class="avatar ${cls}">${u?.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : esc((u?.name || '?').slice(0, 1))}</span>`;
 const coverOf = (s) => ytThumb(s.youtubeId, 'hqdefault');
@@ -72,11 +72,11 @@ async function boot() {
   window.addEventListener('utayaku:dberr', (e) => {
     const code = e.detail?.code || '';
     dbHelp(code === 'permission-denied'
-      ? 'ยังอ่านข้อมูลไม่ได้ — ต้องวาง firestore.rules ใน Firebase Console → Firestore → Rules แล้วกด Publish'
-      : `เชื่อมต่อไม่สำเร็จ (${esc(code || e.detail?.message || 'unknown')})`);
+      ? 'データを読み込めません — Firebase Console → Firestore → Rules に firestore.rules を貼り付けて Publish してください'
+      : `接続に失敗しました (${esc(code || e.detail?.message || 'unknown')})`);
   });
   if (S.store.mode === 'firebase') setTimeout(() => {
-    if (!S.loaded) dbHelp('ยังเชื่อมต่อ Firestore ไม่ได้ — เช็กว่าสร้าง Firestore Database แล้ว (Databases &amp; Storage → Firestore → Create database) แล้วรีเฟรชหน้านี้');
+    if (!S.loaded) dbHelp('Firestore に接続できません — Firestore Database を作成済みか確認し（Databases &amp; Storage → Firestore → Create database）、ページを再読み込みしてください');
   }, 8000);
   S.store.watchSongs((list) => {
     S.songs = list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -117,19 +117,19 @@ function renderTop() {
   const u = S.user;
   const local = S.store?.mode === 'local';
   $('#topbar').innerHTML = `
-    <a class="brand" href="#/"><span class="brand-mark">歌</span><span class="brand-text"><b>Utayaku</b><small>歌訳ノート</small></span></a>
+    <a class="brand" href="#/"><span class="brand-mark">${icon('note')}</span><span class="brand-text"><b>カシヤク</b><small>歌詞訳ノート</small></span></a>
     <nav class="nav-links">
-      <a href="#/" class="${r === 'home' ? 'on' : ''}">${icon('grid')}<span class="lbl">แดชบอร์ด</span></a>
-      <a href="#/vocab" class="${r === 'vocab' ? 'on' : ''}">${icon('book')}<span class="lbl">คลังศัพท์</span></a>
+      <a href="#/" class="${r === 'home' ? 'on' : ''}">${icon('grid')}<span class="lbl">ダッシュボード</span></a>
+      <a href="#/vocab" class="${r === 'vocab' ? 'on' : ''}">${icon('book')}<span class="lbl">単語帳</span></a>
     </nav>
     <div class="nav-right">
-      <button class="icon-btn" data-act="theme" title="สลับธีม">${icon(isDark() ? 'sun' : 'moon')}</button>
-      ${u ? `<button class="user-btn" data-act="usermenu" aria-label="เมนูผู้ใช้">${avatar(u)}${canEdit() ? '<span class="owner-dot" title="เจ้าของ"></span>' : ''}</button>`
-          : `<button class="btn sm" data-act="signin">${icon('user')} ${local ? 'กลับเป็นเจ้าของ' : 'เข้าสู่ระบบ'}</button>`}
+      <button class="icon-btn" data-act="theme" title="テーマ切替">${icon(isDark() ? 'sun' : 'moon')}</button>
+      ${u ? `<button class="user-btn" data-act="usermenu" aria-label="ユーザーメニュー">${avatar(u)}${canEdit() ? '<span class="owner-dot" title="オーナー"></span>' : ''}</button>`
+          : `<button class="btn sm" data-act="signin">${icon('user')} ${local ? 'オーナーに戻る' : 'ログイン'}</button>`}
     </div>`;
-  $('#banner').innerHTML = (S.dbMsg ? `<div class="banner"><b>ฐานข้อมูล</b> ${S.dbMsg}</div>` : '') + (local
-    ? `<div class="banner"><b>โหมดทดลอง</b> ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น — ตั้งค่า Firebase ตาม README เพื่อให้คนอื่นเปิดดูได้ ${!u ? '· <span>กำลังดูแบบผู้เยี่ยมชม</span>' : ''}</div>`
-    : (u && !OWNER_UID ? `<div class="banner"><b>ตั้งค่าไม่ครบ</b> ยังไม่ได้ใส่ OWNER_UID ใน config.js — กดรูปโปรไฟล์เพื่อคัดลอก UID ของคุณ</div>` : ''));
+  $('#banner').innerHTML = (S.dbMsg ? `<div class="banner"><b>データベース</b> ${S.dbMsg}</div>` : '') + (local
+    ? `<div class="banner"><b>お試しモード</b> データはこのブラウザにのみ保存されます — 公開するには README に沿って Firebase を設定してください ${!u ? '· <span>ゲストとして表示中</span>' : ''}</div>`
+    : (u && !OWNER_UID ? `<div class="banner"><b>設定が未完了</b> config.js に OWNER_UID が未設定です — プロフィール画像から UID をコピーしてください</div>` : ''));
 }
 const isDark = () => {
   const t = document.documentElement.dataset.theme;
@@ -147,20 +147,20 @@ function userMenu(btn) {
   const m = document.createElement('div');
   m.className = 'menu';
   m.innerHTML = `
-    <div class="menu-head">${avatar(u)}<div><b>${esc(u.name)}</b><span>${canEdit() ? 'เจ้าของ · แก้ไขได้' : 'ผู้เยี่ยมชม · แสดงความเห็นได้'}</span></div></div>
-    ${!local && !canEdit() ? `<div class="uid-box">ถ้านี่คือบัญชีของคุณ (เจ้าของเว็บ) ให้คัดลอก UID นี้ไปใส่ใน <b>config.js</b> และ <b>firestore.rules</b><code>${esc(u.uid)}</code><button class="btn sm" data-act="copyuid">${icon('copy')} คัดลอก UID</button></div>` : ''}
-    ${canEdit() ? `<button data-act="newsong">${icon('plus')} เปิดโปรเจกต์เพลงใหม่</button>
-      <button data-act="export">${icon('download')} สำรองข้อมูล (JSON)</button>
-      <button data-act="import">${icon('upload')} นำเข้าข้อมูล (JSON)</button>
-      ${!local && localSongs().length ? `<button data-act="import-local">${icon('upload')} ย้ายเพลงจากโหมดทดลอง (${localSongs().length})</button>` : ''}` : ''}
-    <button data-act="signout">${icon(local ? 'eye' : 'logout')} ${local ? 'ดูแบบผู้เยี่ยมชม' : 'ออกจากระบบ'}</button>`;
+    <div class="menu-head">${avatar(u)}<div><b>${esc(u.name)}</b><span>${canEdit() ? 'オーナー · 編集可' : 'ゲスト · コメント可'}</span></div></div>
+    ${!local && !canEdit() ? `<div class="uid-box">あなたがサイトのオーナーなら、この UID を <b>config.js</b> と <b>firestore.rules</b> に設定してください<code>${esc(u.uid)}</code><button class="btn sm" data-act="copyuid">${icon('copy')} UID をコピー</button></div>` : ''}
+    ${canEdit() ? `<button data-act="newsong">${icon('plus')} 新しい曲を追加</button>
+      <button data-act="export">${icon('download')} バックアップ (JSON)</button>
+      <button data-act="import">${icon('upload')} インポート (JSON)</button>
+      ${!local && localSongs().length ? `<button data-act="import-local">${icon('upload')} お試しモードの曲を移行 (${localSongs().length})</button>` : ''}` : ''}
+    <button data-act="signout">${icon(local ? 'eye' : 'logout')} ${local ? 'ゲストとして表示' : 'ログアウト'}</button>`;
   btn.parentElement.appendChild(m);
   setTimeout(() => document.addEventListener('mousedown', function off(e) {
     if (!m.contains(e.target) && !btn.contains(e.target)) { m.remove(); document.removeEventListener('mousedown', off); }
   }), 0);
 }
 async function signIn() {
-  try { await S.store.signIn(); } catch (e) { console.error(e); toast('เข้าสู่ระบบไม่สำเร็จ', 'err'); }
+  try { await S.store.signIn(); } catch (e) { console.error(e); toast('ログインに失敗しました', 'err'); }
 }
 
 /* ═══════════════ HOME / DASHBOARD ═══════════════ */
@@ -169,7 +169,7 @@ function greet() {
   return h < 11 ? 'おはよう' : h < 18 ? 'こんにちは' : 'こんばんは';
 }
 function renderHome() {
-  if (!S.loaded) { app.innerHTML = `<div class="boot"><div class="boot-mark">歌</div></div>`; return; }
+  if (!S.loaded) { app.innerHTML = `<div class="boot"><div class="boot-mark">${icon('note')}</div></div>`; return; }
   const songs = S.songs;
   const owner = canEdit();
   const prs = songs.map(progress);
@@ -193,44 +193,44 @@ function renderHome() {
   app.innerHTML = `<div class="page">
     <section class="home-hero">
       <div>
-        <p class="eyebrow">歌訳ノート · Japanese → Thai</p>
-        <h1>${owner ? greet() : 'คอลเล็กชันเพลงแปล'}<span>${owner ? 'วันนี้แปลเพลงไหนดี?' : 'เพลงญี่ปุ่นแปลไทย'}</span></h1>
-        <p class="lead">${songs.length ? `มีเพลงในคอลเล็กชัน ${songs.length} เพลง · คำศัพท์ที่เก็บไว้ ${vocab.length} คำ` : 'ยังไม่มีเพลงในคอลเล็กชัน'}</p>
+        <p class="eyebrow">歌詞訳ノート · Japanese → Thai</p>
+        <h1>${owner ? greet() : '翻訳コレクション'}<span>${owner ? '今日はどの曲を訳そう？' : '日本の歌をタイ語に'}</span></h1>
+        <p class="lead">${songs.length ? `コレクション ${songs.length} 曲 · 保存した単語 ${vocab.length} 語` : 'まだ曲がありません'}</p>
       </div>
-      ${owner ? `<button class="btn primary" data-act="newsong">${icon('plus')} เปิดโปรเจกต์เพลงใหม่</button>` : ''}
+      ${owner ? `<button class="btn primary" data-act="newsong">${icon('plus')} 新しい曲を追加</button>` : ''}
     </section>
 
     <section class="stats">
       <div class="card stat ring-card">
         <div class="ring"><svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="40"/><circle class="val" cx="50" cy="50" r="40" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C * (1 - overall / 100)}"/></svg><em>${overall}%</em></div>
-        <div><b style="font-size:20px">ความคืบหน้ารวม</b><br><span>แปลแล้ว ${doneSec + draftSec}/${totalSec} ท่อน · เสร็จสมบูรณ์ ${doneSec}</span></div>
+        <div><b style="font-size:20px">全体の進捗</b><br><span>翻訳済み ${doneSec + draftSec}/${totalSec} パート · 完了 ${doneSec}</span></div>
       </div>
-      ${statCard('music', 'indigo', songs.length, 'เพลงทั้งหมด')}
-      ${statCard('check', 'ok', nDone, 'แปลเสร็จแล้ว')}
-      ${statCard('pen', 'accent', nProg, 'กำลังแปล')}
-      ${statCard('book', 'gold', vocab.length, 'คำศัพท์ที่เก็บ')}
+      ${statCard('music', 'violet', songs.length, '全曲')}
+      ${statCard('check', 'peri', nDone, '翻訳完了')}
+      ${statCard('pen', 'lilac', nProg, '翻訳中')}
+      ${statCard('book', 'deep', vocab.length, '保存した単語')}
     </section>
 
     <section class="dash-row">
-      ${cont ? continueCard(cont) : `<div class="card continue" style="cursor:default"><div class="ct-meta"><p class="eyebrow">${icon('sparkle')} เริ่มต้น</p><h3 style="font-family:var(--f-head);font-weight:500">${!songs.length ? (owner ? 'เปิดโปรเจกต์แรกของคุณ' : 'ยังไม่มีเพลงแปล') : 'ทุกเพลงแปลเสร็จแล้ว'}</h3><p>${!songs.length ? (owner ? 'วางลิงก์ YouTube + เนื้อเพลงญี่ปุ่น ระบบจะแบ่งท่อนให้อัตโนมัติ' : 'กำลังแปลอยู่ แวะกลับมาดูใหม่เร็ว ๆ นี้') : (owner ? 'เปิดโปรเจกต์เพลงใหม่ได้เลย' : 'ลองเปิดอ่านเพลงด้านล่างได้เลย')}</p></div></div>`}
+      ${cont ? continueCard(cont) : `<div class="card continue" style="cursor:default"><div class="ct-meta"><p class="eyebrow">${icon('sparkle')} はじめに</p><h3 style="font-family:var(--f-head);font-weight:500">${!songs.length ? (owner ? '最初の曲を追加しましょう' : 'まだ翻訳がありません') : 'すべての曲が翻訳済みです'}</h3><p>${!songs.length ? (owner ? 'YouTube リンクと歌詞を貼るだけで、自動でパートに分けます' : '翻訳中です。また見に来てください') : (owner ? '新しい曲を追加しましょう' : '下の曲を開いて読んでみてください')}</p></div></div>`}
       <div class="card recent-words">
-        <p class="block-title">${icon('bookmark')} คำศัพท์ล่าสุด</p>
+        <p class="block-title">${icon('bookmark')} 最近の単語</p>
         ${recent.length ? `<div class="word-chips">${recent.map((v) => `<a class="wchip" href="#/song/${v.songId}"><b>${esc(v.word)}</b><span>${esc(v.meaningTh || v.senses?.[0]?.glosses?.[0] || '')}</span></a>`).join('')}</div>`
-          : `<div class="empty-mini">ลากคลุมคำญี่ปุ่นในเนื้อเพลงเพื่อค้นหาและเก็บคำศัพท์</div>`}
+          : `<div class="empty-mini">歌詞の単語を選択して検索・保存できます</div>`}
       </div>
     </section>
 
     <section>
       <div class="lib-head">
-        <h2>คอลเล็กชัน <span class="chip">${songs.length}</span></h2>
+        <h2>コレクション <span class="chip">${songs.length}</span></h2>
         <div class="lib-tools">
           <div class="seg" role="tablist">
-            ${[['all', 'ทั้งหมด'], ['progress', 'กำลังแปล'], ['done', 'เสร็จแล้ว'], ['new', 'ยังไม่เริ่ม']].map(([k, l]) => `<button class="${S.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}
+            ${[['all', 'すべて'], ['progress', '翻訳中'], ['done', '完了'], ['new', '未着手']].map(([k, l]) => `<button class="${S.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}
           </div>
-          <label class="search-box">${icon('search')}<input class="input" id="home-q" placeholder="ค้นหาเพลง / ศิลปิน" value="${esc(S.q)}"></label>
+          <label class="search-box">${icon('search')}<input class="input" id="home-q" placeholder="曲名・アーティストで検索" value="${esc(S.q)}"></label>
         </div>
       </div>
-      ${songs.length === 0 ? emptyHome(owner) : list.length ? `<div class="song-grid">${list.map(songCard).join('')}</div>` : `<div class="empty"><h3>ไม่พบเพลงที่ตรงกับการค้นหา</h3></div>`}
+      ${songs.length === 0 ? emptyHome(owner) : list.length ? `<div class="song-grid">${list.map(songCard).join('')}</div>` : `<div class="empty"><h3>該当する曲が見つかりません</h3></div>`}
     </section>
   </div>`;
 
@@ -247,26 +247,26 @@ function continueCard(s) {
   const p = progress(s);
   return `<a class="card continue" href="#/song/${s.id}${canEdit() ? '/edit' : ''}">
     ${s.youtubeId ? `<img src="${coverOf(s)}" alt="">` : ''}
-    <div class="ct-meta"><p class="eyebrow">${canEdit() ? 'แปลต่อจากครั้งก่อน' : 'อัปเดตล่าสุด'}</p>
-      <h3>${esc(s.title)}</h3><p>${esc(s.artist || '')} · แก้ไข ${timeAgo(s.updatedAt)}</p>
-      ${progBar(p)}<div class="sc-foot"><span><b>${p.pct}%</b> · ${p.done + p.draft}/${p.total} ท่อน</span></div></div>
-    <span class="btn sm primary go">${icon(canEdit() ? 'pen' : 'eye')} ${canEdit() ? 'แปลต่อ' : 'อ่าน'}</span></a>`;
+    <div class="ct-meta"><p class="eyebrow">${canEdit() ? '前回の続きから' : '最近の更新'}</p>
+      <h3>${esc(s.title)}</h3><p>${esc(s.artist || '')} · 更新 ${timeAgo(s.updatedAt)}</p>
+      ${progBar(p)}<div class="sc-foot"><span><b>${p.pct}%</b> · ${p.done + p.draft}/${p.total} パート</span></div></div>
+    <span class="btn sm primary go">${icon(canEdit() ? 'pen' : 'eye')} ${canEdit() ? '続きを訳す' : '読む'}</span></a>`;
 }
 function songCard(s, i) {
   const p = progress(s), st = songState(s);
   return `<a class="card song-card" href="#/song/${s.id}" style="animation-delay:${Math.min(i, 12) * 0.03}s">
-    <div class="sc-cover">${s.youtubeId ? `<img src="${coverOf(s)}" alt="" loading="lazy">` : `<div class="noimg">${esc([...(s.title || '歌')][0])}</div>`}
+    <div class="sc-cover">${s.youtubeId ? `<img src="${coverOf(s)}" alt="" loading="lazy">` : `<div class="noimg">${icon('note')}</div>`}
       <span class="status-pill st-${st}">${STATE_TH[st]}</span></div>
     <div class="sc-body"><div class="sc-title">${esc(s.title)}</div>
       <div class="sc-sub">${esc([s.artist, s.titleTh].filter(Boolean).join(' · ') || '—')}</div>
       ${progBar(p)}
-      <div class="sc-foot"><span><b>${p.pct}%</b> · ${p.total} ท่อน</span><span>${icon('book', '')} ${(s.vocab || []).length} คำ</span></div>
+      <div class="sc-foot"><span><b>${p.pct}%</b> · ${p.total} パート</span><span>${icon('book', '')} ${(s.vocab || []).length} 語</span></div>
     </div></a>`;
 }
 function emptyHome(owner) {
-  return `<div class="empty"><div class="big">歌</div><h3>${owner ? 'เริ่มคอลเล็กชันแรกกันเลย' : 'ยังไม่มีเพลง'}</h3>
-    <p>${owner ? 'สร้างโปรเจกต์เพลง ใส่ลิงก์ YouTube และเนื้อเพลงญี่ปุ่น แล้วค่อย ๆ แปลทีละท่อน' : 'เจ้าของยังไม่ได้เพิ่มเพลง ลองกลับมาใหม่ภายหลังนะ'}</p>
-    ${owner ? `<button class="btn primary" data-act="newsong">${icon('plus')} เปิดโปรเจกต์เพลงใหม่</button>` : ''}</div>`;
+  return `<div class="empty"><div class="big">${icon('note')}</div><h3>${owner ? 'コレクションを始めましょう' : 'まだ曲がありません'}</h3>
+    <p>${owner ? '曲を追加して YouTube リンクと歌詞を入れ、パートごとに少しずつ訳していきましょう' : 'まだ曲が追加されていません。また後で見に来てください'}</p>
+    ${owner ? `<button class="btn primary" data-act="newsong">${icon('plus')} 新しい曲を追加</button>` : ''}</div>`;
 }
 
 /* ═══════════════ new / edit song info ═══════════════ */
@@ -274,36 +274,36 @@ function songInfoModal(song = null) {
   const isNew = !song;
   const s = song || { title: '', titleTh: '', artist: '', youtubeId: '' };
   openModal({
-    title: isNew ? 'เปิดโปรเจกต์เพลงใหม่' : 'แก้ไขข้อมูลเพลง',
+    title: isNew ? '新しい曲を追加' : '曲の情報を編集',
     wide: isNew,
     body: `<form id="song-form">
       <div class="row2">
-        <label class="field"><span>ชื่อเพลง (ญี่ปุ่น) *</span><input class="input jp" name="title" required value="${esc(s.title)}" placeholder="例: 夜に駆ける"></label>
-        <label class="field"><span>ชื่อไทย / โรมาจิ</span><input class="input" name="titleTh" value="${esc(s.titleTh)}" placeholder="เช่น Yoru ni Kakeru · วิ่งเข้าหาราตรี"></label>
+        <label class="field"><span>曲名（日本語）*</span><input class="input jp" name="title" required value="${esc(s.title)}" placeholder="例: 夜に駆ける"></label>
+        <label class="field"><span>タイ語タイトル / ローマ字</span><input class="input" name="titleTh" value="${esc(s.titleTh)}" placeholder="例: Yoru ni Kakeru · วิ่งเข้าหาราตรี"></label>
       </div>
       <div class="row2">
-        <label class="field"><span>ศิลปิน</span><input class="input" name="artist" value="${esc(s.artist)}"></label>
-        <label class="field"><span>ลิงก์ YouTube</span><input class="input" name="yt" value="${s.youtubeId ? 'https://youtu.be/' + s.youtubeId : ''}" placeholder="https://www.youtube.com/watch?v=..."></label>
+        <label class="field"><span>アーティスト</span><input class="input" name="artist" value="${esc(s.artist)}"></label>
+        <label class="field"><span>YouTube リンク</span><input class="input" name="yt" value="${s.youtubeId ? 'https://youtu.be/' + s.youtubeId : ''}" placeholder="https://www.youtube.com/watch?v=..."></label>
       </div>
       <div id="yt-prev"></div>
-      ${isNew ? `<label class="field"><span>เนื้อเพลงภาษาญี่ปุ่น (วางทั้งเพลงได้เลย)</span>
-        <textarea class="textarea jp" name="lyrics" rows="9" placeholder="เว้นบรรทัดว่างระหว่างท่อน ระบบจะแบ่งท่อนให้อัตโนมัติ&#10;ใส่หัวท่อนแบบ [Chorus] หรือ 【サビ】 ไว้บรรทัดแรกของท่อนก็ได้"></textarea>
-        <small class="split-preview" id="split-prev">ข้ามไปก่อนได้ ใส่ทีหลังในหน้าแปล</small></label>` : ''}
-      <div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>ยกเลิก</button>
-        <button class="btn primary" type="submit">${icon(isNew ? 'sparkle' : 'check')} ${isNew ? 'สร้างและเริ่มแปล' : 'บันทึก'}</button></div>
+      ${isNew ? `<label class="field"><span>歌詞（曲全体を貼り付けOK）</span>
+        <textarea class="textarea jp" name="lyrics" rows="9" placeholder="パートの間に空行を入れると自動で分割します&#10;各パートの1行目に [Chorus] や 【サビ】 と書くと見出しになります"></textarea>
+        <small class="split-preview" id="split-prev">あとで翻訳ページで入力してもOK</small></label>` : ''}
+      <div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>キャンセル</button>
+        <button class="btn primary" type="submit">${icon(isNew ? 'sparkle' : 'check')} ${isNew ? '作成して翻訳開始' : '保存'}</button></div>
     </form>`,
     onMount: ({ el, close }) => {
       const f = $('#song-form', el);
       el.querySelector('[data-close-modal]').onclick = close;
       const upd = () => {
         const id = ytId(f.yt.value);
-        $('#yt-prev', el).innerHTML = id ? `<div class="yt-preview"><img src="${ytThumb(id, 'mqdefault')}" alt="">${icon('check')} พบวิดีโอแล้ว</div>`
-          : f.yt.value.trim() ? `<div class="yt-preview">ลิงก์ไม่ถูกต้อง ลองคัดลอกจากแถบที่อยู่ของ YouTube</div>` : '';
+        $('#yt-prev', el).innerHTML = id ? `<div class="yt-preview"><img src="${ytThumb(id, 'mqdefault')}" alt="">${icon('check')} 動画が見つかりました</div>`
+          : f.yt.value.trim() ? `<div class="yt-preview">リンクが正しくありません。YouTube のアドレスバーからコピーしてください</div>` : '';
       };
       f.yt.addEventListener('input', upd); upd();
       f.lyrics?.addEventListener('input', () => {
         const n = splitLyrics(f.lyrics.value).length;
-        $('#split-prev', el).textContent = n ? `จะแบ่งเป็น ${n} ท่อน` : 'ข้ามไปก่อนได้ ใส่ทีหลังในหน้าแปล';
+        $('#split-prev', el).textContent = n ? `${n} パートに分割されます` : 'あとで翻訳ページで入力してもOK';
       });
       setTimeout(() => f.title.focus(), 50);
       f.onsubmit = async (e) => {
@@ -313,18 +313,18 @@ function songInfoModal(song = null) {
         if (!data.title) return;
         if (isNew) {
           const sections = splitLyrics(f.lyrics.value);
-          const doc = { id: uid(), ...data, sections: sections.length ? sections : [newSection('ท่อน 1')], vocab: [], createdAt: now, updatedAt: now };
+          const doc = { id: uid(), ...data, sections: sections.length ? sections : [newSection('パート 1')], vocab: [], createdAt: now, updatedAt: now };
           await S.store.saveSong(doc);
           close();
           location.hash = `#/song/${doc.id}/edit`;
-          toast('สร้างโปรเจกต์แล้ว เริ่มแปลกันเลย ✨', 'ok');
+          toast('曲を作成しました。翻訳を始めましょう ✨', 'ok');
         } else {
           const vidChanged = data.youtubeId !== cur().youtubeId;
           await mutateSong((x) => Object.assign(x, data));
           close();
           if (vidChanged) mountPlayer();
           renderHero();
-          toast('บันทึกแล้ว', 'ok');
+          toast('保存しました', 'ok');
         }
       };
     },
@@ -343,11 +343,11 @@ function leaveSong() {
 
 function syncSong(authChanged = false) {
   const r = S.route;
-  if (!S.loaded) { app.innerHTML = `<div class="boot"><div class="boot-mark">歌</div></div>`; return; }
+  if (!S.loaded) { app.innerHTML = `<div class="boot"><div class="boot-mark">${icon('note')}</div></div>`; return; }
   const song = S.songs.find((s) => s.id === r.id);
   if (!song && !(S.draft && S.draft.id === r.id)) {
     leaveSong();
-    app.innerHTML = `<div class="page"><div class="empty"><div class="big">？</div><h3>ไม่พบเพลงนี้</h3><p>อาจถูกลบไปแล้ว</p><a class="btn" href="#/">${icon('left')} กลับแดชบอร์ด</a></div></div>`;
+    app.innerHTML = `<div class="page"><div class="empty"><div class="big">？</div><h3>曲が見つかりません</h3><p>削除された可能性があります</p><a class="btn" href="#/">${icon('left')} ダッシュボードへ戻る</a></div></div>`;
     return;
   }
   const mode = r.edit && canEdit() ? 'edit' : 'read';
@@ -377,12 +377,12 @@ function buildShell() {
         <div class="card player-card">
           <div class="player-frame" id="player-frame"></div>
           <div class="pctrl">
-            <button class="icon-btn" data-act="p-back" title="ถอย 5 วิ (Alt+J)">${icon('back')}</button>
-            <button class="icon-btn play" data-act="p-toggle" title="เล่น/หยุด (Alt+K)" id="p-play">${icon('play')}</button>
-            <button class="icon-btn" data-act="p-fwd" title="ข้าม 5 วิ (Alt+L)">${icon('fwd')}</button>
+            <button class="icon-btn" data-act="p-back" title="5秒戻る (Alt+J)">${icon('back')}</button>
+            <button class="icon-btn play" data-act="p-toggle" title="再生/一時停止 (Alt+K)" id="p-play">${icon('play')}</button>
+            <button class="icon-btn" data-act="p-fwd" title="5秒進む (Alt+L)">${icon('fwd')}</button>
             <span class="time" id="p-time">0:00</span>
-            <button class="icon-btn sm" data-act="p-loop" id="p-loop" title="เล่นวนท่อนปัจจุบัน">${icon('repeat')}</button>
-            <select id="p-rate" title="ความเร็ว"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select>
+            <button class="icon-btn sm" data-act="p-loop" id="p-loop" title="現在のパートをリピート">${icon('repeat')}</button>
+            <select id="p-rate" title="再生速度"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select>
           </div>
         </div>
         <nav class="card sec-nav" id="sec-nav"></nav>
@@ -391,7 +391,7 @@ function buildShell() {
       <aside class="card side-right ${docked ? 'open' : ''}" id="panel"></aside>
     </div>
     <div class="panel-scrim" id="panel-scrim"></div>
-    <button class="panel-fab" data-act="panel-open" ${docked ? 'hidden' : ''}>${icon('book')} พจนานุกรม</button>`;
+    <button class="panel-fab" data-act="panel-open" ${docked ? 'hidden' : ''}>${icon('book')} 辞書</button>`;
   mountPlayer();
   S.unsubC?.();
   S.unsubC = S.store.watchComments(S.songId, (list) => {
@@ -407,7 +407,7 @@ function mountPlayer() {
   if (!frame) return;
   const song = cur();
   if (!song?.youtubeId) {
-    frame.innerHTML = `<div class="no-video"><div>${icon('music')}ยังไม่มีลิงก์ YouTube${canEdit() ? `<br><button class="btn sm" style="margin-top:8px" data-act="songinfo">${icon('link')} ใส่ลิงก์</button>` : ''}</div></div>`;
+    frame.innerHTML = `<div class="no-video"><div>${icon('music')}YouTube リンクがありません${canEdit() ? `<br><button class="btn sm" style="margin-top:8px" data-act="songinfo">${icon('link')} リンクを追加</button>` : ''}</div></div>`;
     return;
   }
   frame.innerHTML = '<div id="yt"></div>';
@@ -525,17 +525,17 @@ function renderHero() {
   const p = progress(s), owner = canEdit();
   const el = $('#song-hero'); if (!el) return;
   const statsHTML = `${progBar(p)}<span class="chip accent">${p.pct}%</span>
-            <span class="chip">${p.total} ท่อน</span><span class="chip ok">${icon('check')} ${p.done} เสร็จ</span>
-            <span class="chip gold">${icon('book')} ${(s.vocab || []).length} คำศัพท์</span>`;
+            <span class="chip">${p.total} パート</span><span class="chip ok">${icon('check')} ${p.done} 完了</span>
+            <span class="chip gold">${icon('book')} ${(s.vocab || []).length} 単語</span>`;
   const key = JSON.stringify([s.id, s.youtubeId, s.title, s.titleTh, s.artist, owner, S.mode]);
   if (el.dataset.key === key) { $('.hero-stats', el).innerHTML = statsHTML; return; }
   el.dataset.key = key;
   el.innerHTML = `<header class="song-hero">
     ${s.youtubeId ? `<div class="hero-bg" style="background-image:url(${coverOf(s)})"></div>` : ''}
     <div class="hero-inner">
-      <a class="back" href="#/">${icon('left')} แดชบอร์ด</a>
+      <a class="back" href="#/">${icon('left')} ダッシュボード</a>
       <div class="hero-row">
-        ${s.youtubeId ? `<img class="hero-cover" src="${ytThumb(s.youtubeId, 'hqdefault')}" alt="" style="object-position:center">` : `<div class="hero-cover noimg">${esc([...(s.title || '歌')][0])}</div>`}
+        ${s.youtubeId ? `<img class="hero-cover" src="${ytThumb(s.youtubeId, 'hqdefault')}" alt="" style="object-position:center">` : `<div class="hero-cover noimg">${icon('note')}</div>`}
         <div class="hero-meta">
           <div class="eyebrow">${esc(s.artist || 'Unknown artist')}</div>
           <h1>${esc(s.title)}</h1>
@@ -543,10 +543,10 @@ function renderHero() {
           <div class="hero-stats">${statsHTML}</div>
         </div>
         <div class="hero-actions">
-          ${owner ? `<div class="seg"><button class="${S.mode === 'read' ? 'on' : ''}" data-act="mode-read">${icon('eye')} อ่าน</button><button class="${S.mode === 'edit' ? 'on' : ''}" data-act="mode-edit">${icon('pen')} แปล</button></div>
-            <button class="icon-btn" data-act="songinfo" title="แก้ไขข้อมูลเพลง">${icon('sliders')}</button>
-            <button class="icon-btn" data-act="delsong" title="ลบเพลง">${icon('trash')}</button>` : ''}
-          <button class="btn sm" data-act="share">${icon('link')} คัดลอกลิงก์</button>
+          ${owner ? `<div class="seg"><button class="${S.mode === 'read' ? 'on' : ''}" data-act="mode-read">${icon('eye')} 読む</button><button class="${S.mode === 'edit' ? 'on' : ''}" data-act="mode-edit">${icon('pen')} 翻訳</button></div>
+            <button class="icon-btn" data-act="songinfo" title="曲の情報を編集">${icon('sliders')}</button>
+            <button class="icon-btn" data-act="delsong" title="曲を削除">${icon('trash')}</button>` : ''}
+          <button class="btn sm" data-act="share">${icon('link')} リンクをコピー</button>
         </div>
       </div>
     </div></header>`;
@@ -554,9 +554,9 @@ function renderHero() {
 
 function renderSecNav() {
   const s = cur(); const el = $('#sec-nav'); if (!s || !el) return;
-  el.innerHTML = `<h4><span>ท่อนเพลง</span><span>${progress(s).pct}%</span></h4>` +
+  el.innerHTML = `<h4><span>パート</span><span>${progress(s).pct}%</span></h4>` +
     s.sections.map((x) => `<button class="sn-item ${x.id === S.activeSid ? 'active' : ''}" data-sid="${x.id}" data-act="goto">
-      <span class="dot ${secStatus(x)}"></span><span class="lbl">${esc(x.label || 'ไม่มีชื่อท่อน')}</span><span class="t">${x.time != null ? fmtTime(x.time, 2) : ''}</span></button>`).join('');
+      <span class="dot ${secStatus(x)}"></span><span class="lbl">${esc(x.label || '無題のパート')}</span><span class="t">${x.time != null ? fmtTime(x.time, 2) : ''}</span></button>`).join('');
 }
 
 function renderMain(keepScroll = false) {
@@ -573,15 +573,15 @@ function renderRead(main) {
   main.innerHTML = `
     <div class="read-toolbar">
       <div class="seg">
-        <button class="${L === 'inter' ? 'on' : ''}" data-layout="inter" title="ญี่ปุ่นบน ไทยล่าง">${icon('rows')} คู่บรรทัด</button>
-        <button class="${L === 'side' ? 'on' : ''}" data-layout="side" title="สองคอลัมน์">${icon('cols')} ซ้าย-ขวา</button>
+        <button class="${L === 'inter' ? 'on' : ''}" data-layout="inter" title="日本語の下にタイ語">${icon('rows')} 対訳</button>
+        <button class="${L === 'side' ? 'on' : ''}" data-layout="side" title="2列表示">${icon('cols')} 左右</button>
         <button class="${L === 'jp-only' ? 'on' : ''}" data-layout="jp-only">日本語</button>
-        <button class="${L === 'th-only' ? 'on' : ''}" data-layout="th-only">ไทย</button>
+        <button class="${L === 'th-only' ? 'on' : ''}" data-layout="th-only">タイ語</button>
       </div>
-      <button class="icon-btn sm ${S.follow ? 'on' : ''}" data-act="follow" title="เลื่อนตามเพลงอัตโนมัติ">${icon('follow')}</button>
-      ${s.sections.some((x) => hasFuri(x.jp)) ? `<button class="tog ${S.furi ? 'on' : ''}" data-act="furi" title="แสดง/ซ่อนฟุริงานะ">ふりがな</button>` : ''}
+      <button class="icon-btn sm ${S.follow ? 'on' : ''}" data-act="follow" title="再生に合わせて自動スクロール">${icon('follow')}</button>
+      ${s.sections.some((x) => hasFuri(x.jp)) ? `<button class="tog ${S.furi ? 'on' : ''}" data-act="furi" title="ふりがな表示切替">ふりがな</button>` : ''}
       <span class="spacer"></span>
-      <span class="hint">${icon('search')} ลากคลุมคำญี่ปุ่นเพื่อค้นหา</span>
+      <span class="hint">${icon('search')} 単語を選択して検索</span>
     </div>
     ${s.sections.length ? s.sections.map((sec) => {
       const jp = (sec.jp || '').split('\n'), th = (sec.th || '').split('\n');
@@ -599,14 +599,14 @@ function renderRead(main) {
       return `<section class="card sec-card ${sec.id === S.activeSid ? 'is-active' : ''}" id="sec-${sec.id}" data-sid="${sec.id}">
         <div class="sec-head"><span class="sec-label">${esc(sec.label || '—')}</span>
           ${sec.time != null ? `<button class="time-chip" data-act="seek" data-sid="${sec.id}">${icon('play')} ${fmtTime(sec.time, 2)}</button>` : ''}
-          <span class="dot ${secStatus(sec)}" title="${{ done: 'แปลเสร็จแล้ว', draft: 'ฉบับร่าง', todo: 'ยังไม่แปล' }[secStatus(sec)]}"></span></div>
+          <span class="dot ${secStatus(sec)}" title="${{ done: '翻訳完了', draft: '下書き', todo: '未翻訳' }[secStatus(sec)]}"></span></div>
         <div class="lines ${L}">${rows.join('')}</div>
-        ${!hasTh && L !== 'jp-only' ? `<div class="line" style="margin-top:8px"><div class="th empty-th">ยังไม่ได้แปลท่อนนี้</div></div>` : ''}
-        ${sec.note ? `<div class="sec-note"><b>📝 โน้ตผู้แปล</b><span>${esc(sec.note)}</span></div>` : ''}
-        <div class="sec-foot"><button class="cmt-toggle ${open ? 'on' : ''}" data-act="cmt-toggle" data-sid="${sec.id}">${icon('msg')} ความเห็น ${nC ? `<span class="n">${nC}</span>` : ''}</button></div>
+        ${!hasTh && L !== 'jp-only' ? `<div class="line" style="margin-top:8px"><div class="th empty-th">このパートはまだ翻訳されていません</div></div>` : ''}
+        ${sec.note ? `<div class="sec-note"><b>📝 訳者メモ</b><span>${esc(sec.note)}</span></div>` : ''}
+        <div class="sec-foot"><button class="cmt-toggle ${open ? 'on' : ''}" data-act="cmt-toggle" data-sid="${sec.id}">${icon('msg')} コメント ${nC ? `<span class="n">${nC}</span>` : ''}</button></div>
         <div class="cmt-box" id="cmt-${sec.id}" ${open ? '' : 'hidden'}></div>
       </section>`;
-    }).join('') : `<div class="empty"><h3>ยังไม่มีเนื้อเพลง</h3>${canEdit() ? `<p>สลับไปโหมดแปลเพื่อเพิ่มท่อน</p><button class="btn primary" data-act="mode-edit">${icon('pen')} เริ่มแปล</button>` : ''}</div>`}`;
+    }).join('') : `<div class="empty"><h3>歌詞がまだありません</h3>${canEdit() ? `<p>翻訳モードでパートを追加してください</p><button class="btn primary" data-act="mode-edit">${icon('pen')} 翻訳を始める</button>` : ''}</div>`}`;
   S.openCmts.forEach((sid) => renderComments(sid));
 }
 
@@ -614,17 +614,17 @@ function renderComments(sid) {
   const box = document.getElementById('cmt-' + sid);
   const toggle = $(`.cmt-toggle[data-sid="${sid}"]`);
   const list = S.comments.filter((c) => c.sectionId === sid);
-  if (toggle) toggle.innerHTML = `${icon('msg')} ความเห็น ${list.length ? `<span class="n">${list.length}</span>` : ''}`;
+  if (toggle) toggle.innerHTML = `${icon('msg')} コメント ${list.length ? `<span class="n">${list.length}</span>` : ''}`;
   if (!box || box.hidden) return;
   const u = S.user;
   const draft = box.querySelector('textarea')?.value || '';
   box.innerHTML = `
     ${list.length ? list.map((c) => `<div class="cmt">${avatar({ name: c.name, photo: c.photo }, 'sm')}
-      <div class="cmt-body"><div class="who">${esc(c.name)} ${c.uid === OWNER_UID || (S.store.mode === 'local' && c.uid === 'local-owner') ? '<span class="chip accent">ผู้แปล</span>' : ''}<span>${timeAgo(c.createdAt)}</span></div><p>${esc(c.text)}</p></div>
-      ${u && (canEdit() || u.uid === c.uid) ? `<button class="icon-btn sm" data-act="cmt-del" data-cid="${c.id}" title="ลบ">${icon('trash')}</button>` : ''}</div>`).join('')
-      : `<div class="cmt-empty">ยังไม่มีความเห็นในท่อนนี้ — เสนอคำแปลอื่น หรือชมได้เลย 💬</div>`}
-    ${u ? `<form class="cmt-form" data-sid="${sid}"><textarea class="textarea" maxlength="1000" placeholder="แสดงความเห็นในฐานะ ${esc(u.name)}…">${esc(draft)}</textarea><button class="btn primary sm" type="submit">${icon('send')}</button></form>`
-      : `<div class="cmt-login"><span>เข้าสู่ระบบเพื่อแสดงความเห็น</span><button class="btn sm" data-act="signin">${icon('user')} ${S.store.mode === 'local' ? 'กลับเป็นเจ้าของ' : 'เข้าสู่ระบบด้วย Google'}</button></div>`}`;
+      <div class="cmt-body"><div class="who">${esc(c.name)} ${c.uid === OWNER_UID || (S.store.mode === 'local' && c.uid === 'local-owner') ? '<span class="chip accent">訳者</span>' : ''}<span>${timeAgo(c.createdAt)}</span></div><p>${esc(c.text)}</p></div>
+      ${u && (canEdit() || u.uid === c.uid) ? `<button class="icon-btn sm" data-act="cmt-del" data-cid="${c.id}" title="削除">${icon('trash')}</button>` : ''}</div>`).join('')
+      : `<div class="cmt-empty">まだコメントはありません — 別の訳の提案や感想をどうぞ 💬</div>`}
+    ${u ? `<form class="cmt-form" data-sid="${sid}"><textarea class="textarea" maxlength="1000" placeholder="${esc(u.name)} としてコメント…">${esc(draft)}</textarea><button class="btn primary sm" type="submit">${icon('send')}</button></form>`
+      : `<div class="cmt-login"><span>コメントするにはログインしてください</span><button class="btn sm" data-act="signin">${icon('user')} ${S.store.mode === 'local' ? 'オーナーに戻る' : 'Google でログイン'}</button></div>`}`;
 }
 
 /* ─── edit mode ─── */
@@ -633,44 +633,44 @@ function renderEdit(main) {
   const focusSid = document.activeElement?.closest?.('.sec-edit')?.dataset.sid;
   main.innerHTML = `
     <div class="edit-toolbar">
-      <span class="save-state saved" id="save-state">${icon('check')} บันทึกแล้ว</span>
+      <span class="save-state saved" id="save-state">${icon('check')} 保存済み</span>
       <span class="spacer"></span>
-      <span class="hint kb"><kbd>Enter</kbd> บรรทัดถัดไป · <kbd>Alt</kbd>+<kbd>K</kbd> เล่น/หยุด · <kbd>J</kbd>/<kbd>L</kbd> ±5 วิ</span>
-      <button class="btn sm" data-act="sync-start">${icon('clock')} จับเวลาทีละบรรทัด</button>
-      <button class="btn sm" data-act="import">${icon('file')} วางเนื้อเพลงทั้งเพลง</button>
-      <button class="btn sm primary" data-act="add-sec">${icon('plus')} เพิ่มท่อน</button>
+      <span class="hint kb"><kbd>Enter</kbd> 次の行 · <kbd>Alt</kbd>+<kbd>K</kbd> 再生/停止 · <kbd>J</kbd>/<kbd>L</kbd> ±5秒</span>
+      <button class="btn sm" data-act="sync-start">${icon('clock')} 行ごとにタイミング</button>
+      <button class="btn sm" data-act="import">${icon('file')} 歌詞をまとめて貼り付け</button>
+      <button class="btn sm primary" data-act="add-sec">${icon('plus')} パートを追加</button>
     </div>
     <div id="sec-list">${s.sections.map((sec, i) => secEditHTML(sec, i)).join('')}</div>
-    <button class="add-sec" data-act="add-sec">${icon('plus')} เพิ่มท่อนใหม่</button>`;
+    <button class="add-sec" data-act="add-sec">${icon('plus')} 新しいパートを追加</button>`;
   $$('.ta, .se-note, .thl', main).forEach(autosize);
   S.draft.sections.forEach((sec) => updateCount(sec));
   if (focusSid) $(`.sec-edit[data-sid="${focusSid}"] .ta.jp`)?.focus();
 }
 function secEditHTML(sec, i) {
-  return `${i > 0 ? `<div class="insert-here"><button data-act="insert-sec" data-idx="${i}">${icon('plus')} แทรกท่อน</button></div>` : ''}${cardHTML(sec)}`;
+  return `${i > 0 ? `<div class="insert-here"><button data-act="insert-sec" data-idx="${i}">${icon('plus')} パートを挿入</button></div>` : ''}${cardHTML(sec)}`;
 }
 function cardHTML(sec) {
   const nC = S.comments.filter((c) => c.sectionId === sec.id).length;
   const editingJP = S.jpEdit.has(sec.id) || !(sec.jp || '').trim();
   return `<div class="card sec-edit ${sec.id === S.activeSid ? 'is-active' : ''}" id="sec-${sec.id}" data-sid="${sec.id}">
     <div class="se-head">
-      <input class="se-label" data-f="label" list="label-presets" value="${esc(sec.label)}" placeholder="ชื่อท่อน">
-      ${sec.time != null ? `<button class="time-chip" data-act="seek" data-sid="${sec.id}" title="เล่นท่อนนี้">${icon('play')} ${fmtTime(sec.time, 2)}</button>` : ''}
+      <input class="se-label" data-f="label" list="label-presets" value="${esc(sec.label)}" placeholder="パート名">
+      ${sec.time != null ? `<button class="time-chip" data-act="seek" data-sid="${sec.id}" title="このパートを再生">${icon('play')} ${fmtTime(sec.time, 2)}</button>` : ''}
       <span class="tr-count" data-count></span>
-      <span class="chip accent cmt-count" data-sid="${sec.id}" title="ความเห็น" ${nC ? '' : 'hidden'}>${icon('msg')} ${nC}</span>
+      <span class="chip accent cmt-count" data-sid="${sec.id}" title="コメント" ${nC ? '' : 'hidden'}>${icon('msg')} ${nC}</span>
       <div class="se-tools">
-        <label class="done-check ${sec.done ? 'on' : ''}"><input type="checkbox" data-f="done" ${sec.done ? 'checked' : ''}> แปลเสร็จแล้ว</label>
-        <button class="btn sm ${editingJP ? 'primary' : 'ghost'}" data-act="jp-edit">${icon(editingJP ? 'check' : 'pen')} ${editingJP ? 'เสร็จ' : 'แก้เนื้อญี่ปุ่น'}</button>
-        <button class="icon-btn sm" data-act="sec-up" title="เลื่อนขึ้น">${icon('up')}</button>
-        <button class="icon-btn sm" data-act="sec-down" title="เลื่อนลง">${icon('down')}</button>
-        <button class="icon-btn sm" data-act="sec-del" title="ลบท่อน">${icon('trash')}</button>
+        <label class="done-check ${sec.done ? 'on' : ''}"><input type="checkbox" data-f="done" ${sec.done ? 'checked' : ''}> 翻訳完了</label>
+        <button class="btn sm ${editingJP ? 'primary' : 'ghost'}" data-act="jp-edit">${icon(editingJP ? 'check' : 'pen')} ${editingJP ? '完了' : '歌詞を編集'}</button>
+        <button class="icon-btn sm" data-act="sec-up" title="上へ">${icon('up')}</button>
+        <button class="icon-btn sm" data-act="sec-down" title="下へ">${icon('down')}</button>
+        <button class="icon-btn sm" data-act="sec-del" title="パートを削除">${icon('trash')}</button>
       </div>
     </div>
     ${editingJP ? `<div class="jp-editor">
-        <textarea class="ta jp" data-f="jp" wrap="off" spellcheck="false" placeholder="วางเนื้อเพลงภาษาญี่ปุ่นของท่อนนี้ บรรทัดละหนึ่งท่อนร้อง…">${esc(sec.jp)}</textarea>
-        <div class="jp-hint">💡 ใส่ฟุริงานะ: พิมพ์ <b>夜空[よぞら]</b> หรือลากคลุมคันจิแล้วกด <b>＋ふりがな</b> · เสร็จแล้วกด “เสร็จ” เพื่อแปลทีละบรรทัด</div>
+        <textarea class="ta jp" data-f="jp" wrap="off" spellcheck="false" placeholder="このパートの歌詞を1行ずつ貼り付け…">${esc(sec.jp)}</textarea>
+        <div class="jp-hint">💡 ふりがな: <b>夜空[よぞら]</b> と入力、または漢字を選択して <b>＋ふりがな</b> · 終わったら「完了」で行ごとの翻訳へ</div>
       </div>` : rowsHTML(sec)}
-    <textarea class="textarea se-note" data-f="note" rows="1" placeholder="📝 โน้ตผู้แปล (ไม่บังคับ) — เช่น ความหมายแฝง การเล่นคำ">${esc(sec.note || '')}</textarea>
+    <textarea class="textarea se-note" data-f="note" rows="1" placeholder="📝 訳者メモ（任意）— 含み、言葉遊びなど">${esc(sec.note || '')}</textarea>
   </div>`;
 }
 function rowsHTML(sec) {
@@ -681,18 +681,18 @@ function rowsHTML(sec) {
     const r = renderJP(l, vocab, S.furi);
     const t = lineTime(sec, i);
     return `<div class="tr-row line" data-li="${i}">
-      <div class="tr-jp">${t != null ? `<button class="tr-play" data-act="lt" data-li="${i}" tabindex="-1" title="เล่นบรรทัดนี้ (${fmtTime(t, 2)})">${icon('play')}</button>` : '<span></span>'}<div class="jp ${r.ruby ? 'has-ruby' : ''}">${r.html}</div></div>
-      <textarea class="thl" data-f="thl" data-li="${i}" rows="1" placeholder="คำแปล…">${esc(th[i] || '')}</textarea>
+      <div class="tr-jp">${t != null ? `<button class="tr-play" data-act="lt" data-li="${i}" tabindex="-1" title="この行を再生 (${fmtTime(t, 2)})">${icon('play')}</button>` : '<span></span>'}<div class="jp ${r.ruby ? 'has-ruby' : ''}">${r.html}</div></div>
+      <textarea class="thl" data-f="thl" data-li="${i}" rows="1" placeholder="タイ語訳…">${esc(th[i] || '')}</textarea>
     </div>`;
   }).join('')}
-  ${extra.length ? `<div class="tr-extra">⚠️ มีคำแปลเกินมา ${extra.length} บรรทัด (ไม่มีบรรทัดญี่ปุ่นคู่กัน): ${esc(extra.join(' / '))}</div>` : ''}</div>`;
+  ${extra.length ? `<div class="tr-extra">⚠️ 対応する日本語の行がない訳が ${extra.length} 行あります: ${esc(extra.join(' / '))}</div>` : ''}</div>`;
 }
 function updateCount(sec) {
   const el = document.querySelector(`#sec-${sec.id} [data-count]`); if (!el) return;
   const jp = (sec.jp || '').split('\n'), th = (sec.th || '').split('\n');
   const idx = jp.map((l, i) => (l.trim() ? i : -1)).filter((i) => i >= 0);
   const n = idx.filter((i) => (th[i] || '').trim()).length;
-  el.textContent = idx.length ? `แปลแล้ว ${n}/${idx.length} บรรทัด` : '';
+  el.textContent = idx.length ? `翻訳済み ${n}/${idx.length} 行` : '';
   el.classList.toggle('full', !!idx.length && n === idx.length);
 }
 function setThLine(sec, i, v) {
@@ -728,16 +728,16 @@ function moveThl(ta, dir) {
   return true;
 }
 
-/* ─── sync mode: จับเวลาทีละบรรทัด ─── */
+/* ─── sync mode: 行ごとにタイミング ─── */
 function syncLines() {
   const out = [];
   S.draft.sections.forEach((sec) => (sec.jp || '').split('\n').forEach((l, i) => { if (l.trim()) out.push({ sec, i, text: l }); }));
   return out;
 }
 function startSync() {
-  if (!S.player?.ready) return toast('ต้องมีวิดีโอ YouTube และรอให้โหลดเสร็จก่อน');
+  if (!S.player?.ready) return toast('YouTube 動画の読み込み完了を待ってください');
   const L = syncLines();
-  if (!L.length) return toast('ยังไม่มีเนื้อเพลงญี่ปุ่น');
+  if (!L.length) return toast('歌詞がまだありません');
   let ptr = L.findIndex((x) => lineTime(x.sec, x.i) == null);
   S.sync = { ptr: ptr < 0 ? 0 : ptr };
   renderMain();
@@ -752,20 +752,20 @@ function renderSync(main) {
   let lastSec = null;
   main.innerHTML = `
     <div class="edit-toolbar">
-      <span class="chip accent">${icon('clock')} โหมดจับเวลา</span>
-      <span class="hint kb"><kbd>Space</kbd> บรรทัดเริ่มร้อง · <kbd>Backspace</kbd> ย้อน · <kbd>Esc</kbd> ออก</span>
+      <span class="chip accent">${icon('clock')} タイミングモード</span>
+      <span class="hint kb"><kbd>Space</kbd> 歌い出し · <kbd>Backspace</kbd> 戻る · <kbd>Esc</kbd> 終了</span>
       <span class="spacer"></span>
-      <button class="btn sm" data-act="sync-restart">${icon('back')} เริ่มใหม่จากต้นเพลง</button>
-      <button class="btn sm ghost" data-act="sync-clear">${icon('trash')} ล้างเวลา</button>
-      <button class="btn sm primary" data-act="sync-exit">${icon('check')} เสร็จสิ้น</button>
+      <button class="btn sm" data-act="sync-restart">${icon('back')} 最初からやり直す</button>
+      <button class="btn sm ghost" data-act="sync-clear">${icon('trash')} タイミングを消去</button>
+      <button class="btn sm primary" data-act="sync-exit">${icon('check')} 完了</button>
     </div>
     <div class="card sync-stage">
       ${c ? `<div class="sync-prev jp">${show(L[ptr - 1])}</div>
         <div class="sync-cur"><span class="sec-label">${esc(c.sec.label || '—')}</span><div class="jp">${show(c)}</div></div>
         <div class="sync-next jp">${show(L[ptr + 1])}</div>
-        <button class="sync-tap" data-act="sync-tap">${icon('clock')} กดตอนบรรทัดนี้เริ่มร้อง <kbd>Space</kbd></button>`
-      : `<div class="sync-done"><div class="big">🎉</div><b>จับเวลาครบทุกบรรทัดแล้ว</b><p>สลับไปโหมดอ่านแล้วกดเล่น จะเห็นไฮไลต์แบบคาราโอเกะ</p></div>`}
-      <div class="sync-prog"><div class="progress"><i class="done" style="width:${L.length ? (done / L.length) * 100 : 0}%"></i></div><span>มีเวลาแล้ว ${done}/${L.length} บรรทัด</span></div>
+        <button class="sync-tap" data-act="sync-tap">${icon('clock')} この行の歌い出しで押す <kbd>Space</kbd></button>`
+      : `<div class="sync-done"><div class="big">🎉</div><b>すべての行のタイミングを記録しました</b><p>「読む」モードで再生するとカラオケ風にハイライトされます</p></div>`}
+      <div class="sync-prog"><div class="progress"><i class="done" style="width:${L.length ? (done / L.length) * 100 : 0}%"></i></div><span>記録済み ${done}/${L.length} 行</span></div>
     </div>
     <div class="card sync-list" id="sync-list">${L.map((x, k) => {
       const head = x.sec !== lastSec ? `<div class="sl-head">${esc(x.sec.label || '—')}</div>` : '';
@@ -778,7 +778,7 @@ function renderSync(main) {
 }
 function syncTap(e) {
   const x = syncLines()[S.sync.ptr]; if (!x) return;
-  if (!S.player?.ready) return toast('วิดีโอยังไม่พร้อม');
+  if (!S.player?.ready) return toast('動画の準備ができていません');
   setLineTime(x.sec, x.i, Math.round(S.player.timeAt(e?.timeStamp) * 100) / 100); // ละเอียด 0.01 วิ ณ จังหวะที่กดจริง
   S.sync.ptr++;
   touch(); renderSync($('#song-main'));
@@ -808,11 +808,11 @@ async function addFurigana({ ta, start, end }) {
       rest = rest.slice(idx + p.k.length);
     }
     res += rest;
-    if (res === sel) return toast('หาคำอ่านไม่เจอ ลองพิมพ์เองแบบ 漢字[かんじ]');
+    if (res === sel) return toast('読みが見つかりません。漢字[かんじ] の形式で入力してください');
     ta.focus(); ta.setSelectionRange(start, end);
     if (!document.execCommand('insertText', false, res)) { ta.setRangeText(res, start, end, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); }
-    toast(`ใส่ฟุริงานะ ${res}`, 'ok');
-  } catch (e) { console.error(e); toast('โหลดคำอ่านไม่สำเร็จ', 'err'); }
+    toast(`ふりがなを追加: ${res}`, 'ok');
+  } catch (e) { console.error(e); toast('読みの取得に失敗しました', 'err'); }
 }
 
 function autosize(ta) {
@@ -822,13 +822,13 @@ function autosize(ta) {
 function setSaveState(st) {
   const el = $('#save-state'); if (!el) return;
   el.className = 'save-state ' + st;
-  el.innerHTML = st === 'saving' ? `${icon('clock')} กำลังบันทึก…` : st === 'err' ? 'บันทึกไม่สำเร็จ' : `${icon('check')} บันทึกแล้ว`;
+  el.innerHTML = st === 'saving' ? `${icon('clock')} 保存中…` : st === 'err' ? '保存に失敗しました' : `${icon('check')} 保存済み`;
 }
 const saveNow = debounce(async () => {
   if (!S.draft) return;
   S.draft.updatedAt = Date.now();
   try { await S.store.saveSong(clone(S.draft)); setSaveState('saved'); }
-  catch (e) { console.error(e); setSaveState('err'); toast('บันทึกไม่สำเร็จ: ' + (e.code || e.message), 'err'); }
+  catch (e) { console.error(e); setSaveState('err'); toast('保存に失敗しました: ' + (e.code || e.message), 'err'); }
 }, 700);
 const refreshMeta = debounce(() => { renderSecNav(); renderHero(); }, 250);
 function touch() { setSaveState('saving'); saveNow(); refreshMeta(); }
@@ -837,28 +837,28 @@ async function mutateSong(fn, songId = S.songId) {
   if (S.mode === 'edit' && S.draft?.id === songId) { fn(S.draft); touch(); return; }
   const base = S.songs.find((x) => x.id === songId); if (!base) return;
   const s = clone(base); fn(s); s.updatedAt = Date.now();
-  try { await S.store.saveSong(s); } catch (e) { console.error(e); toast('บันทึกไม่สำเร็จ', 'err'); }
+  try { await S.store.saveSong(s); } catch (e) { console.error(e); toast('保存に失敗しました', 'err'); }
 }
 
 function importLyricsModal() {
   openModal({
-    title: 'วางเนื้อเพลงทั้งเพลง', wide: true,
-    body: `<p class="muted" style="margin-top:0">เว้นบรรทัดว่างระหว่างท่อน ระบบจะแบ่งเป็นท่อนให้อัตโนมัติ (ใส่ [Chorus] หรือ 【サビ】 เป็นบรรทัดแรกเพื่อตั้งชื่อท่อน)</p>
+    title: '歌詞をまとめて貼り付け', wide: true,
+    body: `<p class="muted" style="margin-top:0">パートの間に空行を入れると自動で分割します（1行目に [Chorus] や 【サビ】 と書くとパート名になります）</p>
       <textarea class="textarea jp" id="imp-text" rows="12"></textarea>
       <small class="split-preview" id="imp-prev"></small>
-      <div class="modal-actions"><button class="btn ghost" data-mode="append">ต่อท้ายท่อนเดิม</button><button class="btn primary" data-mode="replace">แทนที่ทั้งหมด</button></div>`,
+      <div class="modal-actions"><button class="btn ghost" data-mode="append">既存のパートの後に追加</button><button class="btn primary" data-mode="replace">すべて置き換え</button></div>`,
     onMount: ({ el, close }) => {
       const ta = $('#imp-text', el);
-      ta.addEventListener('input', () => { $('#imp-prev', el).textContent = `จะได้ ${splitLyrics(ta.value).length} ท่อน`; });
+      ta.addEventListener('input', () => { $('#imp-prev', el).textContent = `${splitLyrics(ta.value).length} パートになります`; });
       ta.focus();
       $$('[data-mode]', el).forEach((b) => (b.onclick = async () => {
         const secs = splitLyrics(ta.value);
         if (!secs.length) return;
         if (b.dataset.mode === 'replace' && S.draft.sections.some((x) => x.th?.trim()) &&
-          !(await confirmDialog('ท่อนเดิมที่แปลไว้จะหายทั้งหมด แน่ใจไหม?', { danger: true, ok: 'แทนที่' }))) return;
+          !(await confirmDialog('既存のパートと翻訳はすべて消えます。よろしいですか？', { danger: true, ok: '置き換え' }))) return;
         if (b.dataset.mode === 'replace') S.draft.sections = secs; else S.draft.sections.push(...secs);
         close(); touch(); renderMain();
-        toast(`เพิ่ม ${secs.length} ท่อนแล้ว`, 'ok');
+        toast(`${secs.length} パートを追加しました`, 'ok');
       }));
     },
   });
@@ -889,10 +889,10 @@ function renderPanel() {
   el.innerHTML = `
     <div class="panel-head">
       <div class="panel-tabs">
-        <button class="${S.panelTab === 'search' ? 'on' : ''}" data-tab="search">${icon('search')} ค้นศัพท์</button>
-        <button class="${S.panelTab === 'saved' ? 'on' : ''}" data-tab="saved">${icon('bookmark')} ศัพท์ในเพลง <span class="n">${nV}</span></button>
+        <button class="${S.panelTab === 'search' ? 'on' : ''}" data-tab="search">${icon('search')} 検索</button>
+        <button class="${S.panelTab === 'saved' ? 'on' : ''}" data-tab="saved">${icon('bookmark')} 曲の単語 <span class="n">${nV}</span></button>
       </div>
-      <button class="icon-btn sm" data-act="panel-close" title="ปิด">${icon('x')}</button>
+      <button class="icon-btn sm" data-act="panel-close" title="閉じる">${icon('x')}</button>
     </div>
     <div class="panel-body" id="panel-body"></div>`;
   const body = $('#panel-body');
@@ -903,21 +903,21 @@ function renderPanel() {
 function renderSearchTab(body) {
   const lk = S.lk;
   body.innerHTML = `
-    <form class="dict-form" id="dict-form">${icon('search')}<input class="input" name="q" placeholder="พิมพ์คำญี่ปุ่น / โรมาจิ / อังกฤษ" value="${esc(lk?.q || '')}" autocomplete="off"></form>
+    <form class="dict-form" id="dict-form">${icon('search')}<input class="input" name="q" placeholder="日本語・ローマ字・英語で検索" value="${esc(lk?.q || '')}" autocomplete="off"></form>
     <div id="dict-out"></div>`;
   $('#dict-form').onsubmit = (e) => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) lookup(q); };
   const out = $('#dict-out');
   if (!lk) {
-    out.innerHTML = `<div class="dict-hint"><div class="big">辞書</div>ลากคลุมคำญี่ปุ่นในเนื้อเพลงแล้วกด “ค้นหา”<br>หรือพิมพ์คำที่อยากรู้ด้านบน<br><br>
-      ${canEdit() ? 'เจอคำที่ใช่แล้วกด <b>บันทึกลงเพลงนี้</b> — คำนั้นจะถูกไฮไลต์ในเนื้อเพลง เอาเมาส์ชี้เพื่อดูความหมายได้ทันที' : ''}</div>`;
+    out.innerHTML = `<div class="dict-hint"><div class="big">辞書</div>歌詞の単語を選択して「検索」<br>または上の欄に入力してください<br><br>
+      ${canEdit() ? '見つけたら <b>この曲に保存</b> — 歌詞内でハイライトされ、マウスを乗せると意味が表示されます' : ''}</div>`;
     return;
   }
   if (lk.loading) { out.innerHTML = skeleton(); return; }
-  if (lk.error) { out.innerHTML = `<div class="dict-hint">โหลดพจนานุกรมไม่สำเร็จ ลองใหม่อีกครั้ง<br><br>${extLinks(lk.q)}</div>`; return; }
+  if (lk.error) { out.innerHTML = `<div class="dict-hint">辞書の読み込みに失敗しました。もう一度お試しください<br><br>${extLinks(lk.q)}</div>`; return; }
   if (!lk.words.length) {
     const kj = kanjiOf(lk.q);
-    out.innerHTML = `<div class="dict-hint" style="padding-bottom:10px">ไม่พบคำว่า「${esc(lk.q)}」ในพจนานุกรม${kj.length ? '<br>ดูข้อมูลคันจิแทน ↓' : ''}</div>
-      ${kj.length ? `<div class="wd-block"><h4>คันจิ</h4><div id="kj-only"></div></div>` : ''}<div class="ext-links" style="justify-content:center">${extLinks(lk.q)}</div>`;
+    out.innerHTML = `<div class="dict-hint" style="padding-bottom:10px">「${esc(lk.q)}」は辞書に見つかりません${kj.length ? '<br>漢字情報を表示 ↓' : ''}</div>
+      ${kj.length ? `<div class="wd-block"><h4>漢字</h4><div id="kj-only"></div></div>` : ''}<div class="ext-links" style="justify-content:center">${extLinks(lk.q)}</div>`;
     if (kj.length) hydrateKanji($('#kj-only'), kj, lk.kanji, null);
     return;
   }
@@ -934,7 +934,7 @@ function renderSavedTab(body) {
   if (S.savedView) {
     const v = vocab.find((x) => x.id === S.savedView);
     if (v) {
-      body.innerHTML = `<button class="panel-back" data-act="saved-back">${icon('left')} ศัพท์ทั้งหมดในเพลง</button><div id="wd-wrap"></div>`;
+      body.innerHTML = `<button class="panel-back" data-act="saved-back">${icon('left')} この曲の単語一覧</button><div id="wd-wrap"></div>`;
       showDetail($('#wd-wrap'), v, { saved: v });
       return;
     }
@@ -942,13 +942,13 @@ function renderSavedTab(body) {
   }
   body.innerHTML = vocab.length
     ? `<div class="saved-list">${vocab.map((v) => `<button class="sv-item" data-vid="${v.id}" data-act="open-saved"><div><b>${esc(v.word)}</b><div class="r">${esc(v.reading)}</div></div><span class="m">${esc(v.meaningTh || v.senses?.[0]?.glosses?.[0] || '')}</span></button>`).join('')}</div>`
-    : `<div class="dict-hint"><div class="big">単語</div>ยังไม่มีคำศัพท์ที่บันทึกในเพลงนี้${canEdit() ? '<br>ค้นหาคำแล้วกดบันทึกเพื่อเก็บไว้ที่นี่' : ''}</div>`;
+    : `<div class="dict-hint"><div class="big">単語</div>この曲にはまだ単語が保存されていません${canEdit() ? '<br>単語を検索して保存するとここに表示されます' : ''}</div>`;
 }
 
 const skeleton = () => `<div style="display:grid;gap:10px"><div class="skel" style="height:46px;width:60%"></div><div class="skel" style="height:16px;width:40%"></div><div class="skel" style="height:70px"></div><div class="skel" style="height:110px"></div></div>`;
 const extLinks = (w) => {
   const L = dict.links(w);
-  return `<a href="${L.jisho}" target="_blank" rel="noopener">Jisho ${icon('ext')}</a><a href="${L.weblio}" target="_blank" rel="noopener">Weblio ${icon('ext')}</a><a href="${L.gtrans}" target="_blank" rel="noopener">Google แปล ${icon('ext')}</a>`;
+  return `<a href="${L.jisho}" target="_blank" rel="noopener">Jisho ${icon('ext')}</a><a href="${L.weblio}" target="_blank" rel="noopener">Weblio ${icon('ext')}</a><a href="${L.gtrans}" target="_blank" rel="noopener">Google 翻訳 ${icon('ext')}</a>`;
 };
 
 async function lookup(q, surface) {
@@ -972,7 +972,7 @@ async function lookup(q, surface) {
 /* word detail (shared by panel & vocab modal) */
 function pitchHTML(p) {
   if (!p?.length) return '';
-  return `<span class="pitch" title="ระดับเสียง (pitch accent)">${p.map((x) => `<span class="${x.high ? 'h' : ''}">${esc(x.part)}</span>`).join('')}</span>`;
+  return `<span class="pitch" title="アクセント">${p.map((x) => `<span class="${x.high ? 'h' : ''}">${esc(x.part)}</span>`).join('')}</span>`;
 }
 function findSaved(song, entry) {
   return (song?.vocab || []).find((v) => v.word === entry.word && v.reading === entry.reading);
@@ -980,24 +980,24 @@ function findSaved(song, entry) {
 function showDetail(wrap, entry, { surface = '', saved = null, song = cur(), modal = null } = {}) {
   const mine = saved || findSaved(song, entry);
   const owner = canEdit();
-  const pos = [...new Set(entry.senses.flatMap((s) => s.pos))].slice(0, 4);
+  const pos = [...new Set(entry.senses.flatMap((s) => s.pos).map(dict.posJa))].slice(0, 4);
   const kj = kanjiOf(entry.word);
   wrap.innerHTML = `<article class="wd">
     <div class="wd-head">
       <div class="wd-word"><span>${entry.furigana ? rubyFromFurigana(entry.furigana, entry.word) : esc(entry.word)}</span>
-        ${entry.audio ? `<button class="icon-btn sm" data-act="audio" data-src="${esc(entry.audio)}" title="ฟังเสียงอ่าน">${icon('volume')}</button>` : ''}</div>
+        ${entry.audio ? `<button class="icon-btn sm" data-act="audio" data-src="${esc(entry.audio)}" title="発音を聞く">${icon('volume')}</button>` : ''}</div>
       <div class="wd-reading">${esc(entry.reading)} ${pitchHTML(entry.pitch)}</div>
-      <div class="wd-tags">${entry.common ? '<span class="chip ok">คำที่ใช้บ่อย</span>' : ''}${pos.map((p) => `<span class="chip indigo">${esc(p)}</span>`).join('')}</div>
+      <div class="wd-tags">${entry.common ? '<span class="chip ok">よく使う語</span>' : ''}${pos.map((p) => `<span class="chip indigo">${esc(p)}</span>`).join('')}</div>
     </div>
-    ${mine ? `<div class="wd-block"><div class="my-mean"><div class="lbl">ความหมายของฉัน</div><p>${esc(mine.meaningTh || '—')}</p>${mine.note ? `<div class="note">📝 ${esc(mine.note)}</div>` : ''}</div></div>` : ''}
-    <div class="wd-block"><h4>ความหมาย (อังกฤษ)</h4>
-      <ol class="senses">${entry.senses.slice(0, 6).map((s) => `<li>${s.pos.length ? `<span class="pos">${esc(s.pos.join(' · '))}</span>` : ''}${esc(s.glosses.join('; '))}</li>`).join('')}</ol>
-      <div class="th-auto" data-slot="thai"><small>แปลไทยอัตโนมัติ</small><span class="skel" style="height:14px;width:120px;display:inline-block"></span></div>
+    ${mine ? `<div class="wd-block"><div class="my-mean"><div class="lbl">自分の訳</div><p>${esc(mine.meaningTh || '—')}</p>${mine.note ? `<div class="note">📝 ${esc(mine.note)}</div>` : ''}</div></div>` : ''}
+    <div class="wd-block"><h4>意味（英語）</h4>
+      <ol class="senses">${entry.senses.slice(0, 6).map((s) => `<li>${s.pos.length ? `<span class="pos">${esc(s.pos.map(dict.posJa).join(' · '))}</span>` : ''}${esc(s.glosses.join('; '))}</li>`).join('')}</ol>
+      <div class="th-auto" data-slot="thai"><small>タイ語自動翻訳</small><span class="skel" style="height:14px;width:120px;display:inline-block"></span></div>
     </div>
     ${owner ? `<div class="save-box" data-slot="save"></div>` : ''}
-    <div class="wd-block"><h4>ประโยคตัวอย่าง</h4><div data-slot="ex"><div class="skel" style="height:50px"></div></div></div>
-    ${kj.length ? `<div class="wd-block"><h4>คันจิในคำนี้</h4><div data-slot="kanji"></div></div>` : ''}
-    <div class="wd-block"><h4>ดูเพิ่มเติม</h4><div class="ext-links">${extLinks(entry.word)}</div></div>
+    <div class="wd-block"><h4>例文</h4><div data-slot="ex"><div class="skel" style="height:50px"></div></div></div>
+    ${kj.length ? `<div class="wd-block"><h4>この語の漢字</h4><div data-slot="kanji"></div></div>` : ''}
+    <div class="wd-block"><h4>外部リンク</h4><div class="ext-links">${extLinks(entry.word)}</div></div>
   </article>`;
 
   // thai auto
@@ -1006,7 +1006,7 @@ function showDetail(wrap, entry, { surface = '', saved = null, song = cur(), mod
   const thSlot = $('[data-slot="thai"]', wrap);
   if (firstGloss) dict.toThai(firstGloss).then((t) => {
     autoTh = t;
-    thSlot.innerHTML = t ? `<small>แปลไทยอัตโนมัติ</small><span>${esc(t)}</span>` : '<small>แปลไทยอัตโนมัติ</small><span class="muted">—</span>';
+    thSlot.innerHTML = t ? `<small>タイ語自動翻訳</small><span>${esc(t)}</span>` : '<small>タイ語自動翻訳</small><span class="muted">—</span>';
     const inp = $('[name="meaningTh"]', wrap);
     if (inp && !inp.value && !mine) { inp.placeholder = t || inp.placeholder; inp.dataset.auto = t; }
   }).catch(() => (thSlot.hidden = true));
@@ -1022,8 +1022,8 @@ function showDetail(wrap, entry, { surface = '', saved = null, song = cur(), mod
   exP.then((list) => {
     entry._examples = list;
     exSlot.innerHTML = list.length ? list.map((x) => `<div class="ex"><div class="ja">${markWord(x.furigana ? rubyFromFurigana(x.furigana, x.jp) : esc(x.jp), entry.word)}</div><div class="en">${esc(x.en || '')}</div></div>`).join('')
-      : '<div class="muted" style="font-size:13px">ไม่พบประโยคตัวอย่าง</div>';
-  }).catch(() => (exSlot.innerHTML = '<div class="muted" style="font-size:13px">โหลดประโยคตัวอย่างไม่สำเร็จ</div>'));
+      : '<div class="muted" style="font-size:13px">例文が見つかりません</div>';
+  }).catch(() => (exSlot.innerHTML = '<div class="muted" style="font-size:13px">例文の読み込みに失敗しました</div>'));
 
   // kanji
   const kSlot = $('[data-slot="kanji"]', wrap);
@@ -1043,9 +1043,9 @@ function hydrateKanji(slot, chars, known, word) {
       ${(() => {
         const inMine = mineAll.filter((v) => v.word.includes(c) && v.word !== word);
         const uniq = [...new Map(inMine.map((v) => [v.word + v.songId, v])).values()].slice(0, 8);
-        return uniq.length ? `<div class="lbl">♡ เจอในคอลเล็กชันของฉัน</div><div class="kw-list" style="margin-bottom:8px">${uniq.map((v) => `<a class="kw mine" href="#/song/${v.songId}" title="${esc(v.songTitle)}"><b>${esc(v.word)}</b><span>${esc(v.songTitle)}</span></a>`).join('')}</div>` : '';
+        return uniq.length ? `<div class="lbl">♡ 自分のコレクション</div><div class="kw-list" style="margin-bottom:8px">${uniq.map((v) => `<a class="kw mine" href="#/song/${v.songId}" title="${esc(v.songTitle)}"><b>${esc(v.word)}</b><span>${esc(v.songTitle)}</span></a>`).join('')}</div>` : '';
       })()}
-      <div class="lbl">คำอื่นที่ใช้คันจินี้</div><div class="kw-list" data-kw><span class="skel" style="height:34px;width:100%"></span></div>
+      <div class="lbl">この漢字を使う他の語</div><div class="kw-list" data-kw><span class="skel" style="height:34px;width:100%"></span></div>
     </div></div>`).join('');
   chars.forEach((c) => {
     const box = $(`[data-kj="${CSS.escape(c)}"]`, slot);
@@ -1053,35 +1053,35 @@ function hydrateKanji(slot, chars, known, word) {
     (k0 ? Promise.resolve(k0) : dict.kanjiInfo(c)).then((k) => {
       $('.kj-mean', box).textContent = (k.meanings || []).slice(0, 4).join(', ') || '—';
       $('.kj-read', box).innerHTML = `${k.on?.length ? `<b>音</b>${esc(k.on.join('、'))} ` : ''}${k.kun?.length ? ` <b>訓</b>${esc(k.kun.join('、'))}` : ''}
-        <div style="margin-top:3px">${k.jlpt ? `<span class="chip gold" style="height:20px">JLPT N${k.jlpt}</span> ` : ''}${k.strokes ? `<span class="chip" style="height:20px">${k.strokes} ขีด</span>` : ''}</div>`;
+        <div style="margin-top:3px">${k.jlpt ? `<span class="chip gold" style="height:20px">JLPT N${k.jlpt}</span> ` : ''}${k.strokes ? `<span class="chip" style="height:20px">${k.strokes} 画</span>` : ''}</div>`;
     }).catch(() => ($('.kj-mean', box).textContent = '—'));
     dict.kanjiWords(c).then((list) => {
       const pick = list.filter((w) => w.word !== word).slice(0, 8);
       $('[data-kw]', box).innerHTML = pick.length ? pick.map((w) => `<button class="kw" data-look="${esc(w.word)}" title="${esc(w.gloss)}"><b>${esc(w.word)}</b><span>${esc(w.reading)} · ${esc(w.gloss)}</span></button>`).join('') : '<span class="muted" style="font-size:12px">—</span>';
-    }).catch(() => ($('[data-kw]', box).innerHTML = '<span class="muted" style="font-size:12px">โหลดไม่สำเร็จ</span>'));
+    }).catch(() => ($('[data-kw]', box).innerHTML = '<span class="muted" style="font-size:12px">読み込み失敗</span>'));
   });
 }
 
 function renderSaveBox(sb, entry, mine, { surface, song, wrap, modal }) {
   if (mine && !sb.dataset.editing) {
-    sb.innerHTML = `<div class="saved-flag"><span class="chip ok">${icon('check')} บันทึกในเพลงนี้แล้ว</span>
-      <span><button class="btn sm ghost" data-sb="edit">${icon('pen')} แก้ไข</button><button class="icon-btn sm" data-sb="del" title="ลบออกจากเพลง">${icon('trash')}</button></span></div>`;
+    sb.innerHTML = `<div class="saved-flag"><span class="chip ok">${icon('check')} この曲に保存済み</span>
+      <span><button class="btn sm ghost" data-sb="edit">${icon('pen')} 編集</button><button class="icon-btn sm" data-sb="del" title="曲から削除">${icon('trash')}</button></span></div>`;
     sb.style.padding = '8px 10px';
     $('[data-sb="edit"]', sb).onclick = () => { sb.dataset.editing = '1'; renderSaveBox(sb, entry, mine, { surface, song, wrap, modal }); };
     $('[data-sb="del"]', sb).onclick = async () => {
-      if (!(await confirmDialog(`ลบ「${esc(entry.word)}」ออกจากเพลงนี้?`, { danger: true, ok: 'ลบ' }))) return;
+      if (!(await confirmDialog(`「${esc(entry.word)}」をこの曲から削除しますか？`, { danger: true, ok: '削除' }))) return;
       await mutateSong((s) => { s.vocab = (s.vocab || []).filter((v) => v.id !== mine.id); }, song.id);
       afterVocabChange(); modal?.close();
-      toast('ลบคำศัพท์แล้ว');
+      toast('単語を削除しました');
     };
     return;
   }
   sb.style.padding = '';
-  sb.innerHTML = `<h5>${icon('bookmark')} ${mine ? 'แก้ไขคำศัพท์' : 'บันทึกลงเพลงนี้'}</h5>
-    <label class="field"><span>ความหมายภาษาไทย (ของฉัน)</span><input class="input" name="meaningTh" value="${esc(mine?.meaningTh || '')}" placeholder="กำลังแปลอัตโนมัติ…"></label>
-    <label class="field"><span>โน้ต / บริบทในเพลง</span><textarea class="textarea" name="note" placeholder="เช่น ในเพลงใช้ในความหมาย…">${esc(mine?.note || '')}</textarea></label>
-    ${surface && surface !== entry.word ? `<small class="muted" style="display:block;margin:-4px 0 10px;font-size:12px">จะไฮไลต์ทั้ง「${esc(surface)}」และ「${esc(entry.word)}」ในเนื้อเพลง</small>` : ''}
-    <div class="acts">${mine ? '<button class="btn sm ghost" data-sb="cancel">ยกเลิก</button>' : ''}<button class="btn sm primary" data-sb="save">${icon('check')} ${mine ? 'บันทึก' : 'บันทึกคำนี้'}</button></div>`;
+  sb.innerHTML = `<h5>${icon('bookmark')} ${mine ? '単語を編集' : 'この曲に保存'}</h5>
+    <label class="field"><span>タイ語の意味（自分用）</span><input class="input" name="meaningTh" value="${esc(mine?.meaningTh || '')}" placeholder="自動翻訳中…"></label>
+    <label class="field"><span>メモ / 歌詞での文脈</span><textarea class="textarea" name="note" placeholder="例: この歌ではこの意味で…">${esc(mine?.note || '')}</textarea></label>
+    ${surface && surface !== entry.word ? `<small class="muted" style="display:block;margin:-4px 0 10px;font-size:12px">歌詞内の「${esc(surface)}」と「${esc(entry.word)}」をハイライトします</small>` : ''}
+    <div class="acts">${mine ? '<button class="btn sm ghost" data-sb="cancel">キャンセル</button>' : ''}<button class="btn sm primary" data-sb="save">${icon('check')} ${mine ? '保存' : 'この単語を保存'}</button></div>`;
   $('[data-sb="cancel"]', sb)?.addEventListener('click', () => { delete sb.dataset.editing; renderSaveBox(sb, entry, mine, { surface, song, wrap, modal }); });
   $('[data-sb="save"]', sb).onclick = async () => {
     const mt = $('[name="meaningTh"]', sb), nt = $('[name="note"]', sb);
@@ -1109,7 +1109,7 @@ function renderSaveBox(sb, entry, mine, { surface, song, wrap, modal }) {
       await mutateSong((s) => { (s.vocab ||= []).push(v); }, song.id);
     }
     afterVocabChange();
-    toast(mine ? 'อัปเดตแล้ว' : `บันทึก「${esc(entry.word)}」แล้ว ✨`, 'ok');
+    toast(mine ? '更新しました' : `「${esc(entry.word)}」を保存しました ✨`, 'ok');
     const fresh = findSaved(S.draft?.id === song.id ? S.draft : S.songs.find((x) => x.id === song.id), entry);
     if (modal) { modal.close(); return; }
     delete sb.dataset.editing;
@@ -1136,7 +1136,7 @@ function showTip(el) {
     ${v.meaningTh ? `<div class="th">${esc(v.meaningTh)}</div>` : ''}
     <div class="en">${esc(v.senses?.[0]?.glosses?.slice(0, 3).join('; ') || '')}</div>
     ${v.kanji?.length ? `<div class="kjs">${v.kanji.map((k) => `<span><b>${esc(k.c)}</b>${esc((k.meanings || []).slice(0, 2).join(', '))}</span>`).join('')}</div>` : ''}
-    <div class="foot">คลิกเพื่อดูรายละเอียด</div>`;
+    <div class="foot">クリックで詳細</div>`;
   tip.hidden = false;
   placeNear(tip, el.getBoundingClientRect());
 }
@@ -1145,7 +1145,7 @@ function hideTip() { clearTimeout(tipTimer); const t = $('#tip'); if (t) t.hidde
 /* ─── selection → lookup popup ─── */
 function showSelPop(text, rect, furi = false) {
   const p = $('#selpop');
-  p.innerHTML = `<button data-act="sel-lookup">${icon('search')} ค้นหา「<b>${esc(text.length > 12 ? text.slice(0, 12) + '…' : text)}</b>」</button>${furi ? `<button class="alt" data-act="sel-furi" title="เติมคำอ่านให้คันจิที่เลือก">＋ふりがな</button>` : ''}`;
+  p.innerHTML = `<button data-act="sel-lookup">${icon('search')} 「<b>${esc(text.length > 12 ? text.slice(0, 12) + '…' : text)}</b>」を検索</button>${furi ? `<button class="alt" data-act="sel-furi" title="選択した漢字に読みを追加">＋ふりがな</button>` : ''}`;
   p.dataset.text = text;
   p.hidden = false;
   placeNear(p, rect);
@@ -1182,7 +1182,7 @@ function handleSelection(e) {
 
 /* ═══════════════ VOCAB PAGE ═══════════════ */
 function renderVocabPage() {
-  if (!S.loaded) { app.innerHTML = `<div class="boot"><div class="boot-mark">歌</div></div>`; return; }
+  if (!S.loaded) { app.innerHTML = `<div class="boot"><div class="boot-mark">${icon('note')}</div></div>`; return; }
   const all = allVocab().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   let list = all;
   if (S.vsong) list = list.filter((v) => v.songId === S.vsong);
@@ -1192,18 +1192,18 @@ function renderVocabPage() {
   }
   const kanjiCount = new Set(all.flatMap((v) => kanjiOf(v.word))).size;
   app.innerHTML = `<div class="page">
-    <div class="page-head"><p class="eyebrow">単語帳 · Vocabulary</p><h1>คลังศัพท์</h1>
-      <p>คำศัพท์ที่เก็บจากเพลงทั้งหมด ${all.length} คำ · คันจิ ${kanjiCount} ตัว</p></div>
+    <div class="page-head"><p class="eyebrow">単語帳 · Vocabulary</p><h1>単語帳</h1>
+      <p>全曲から保存した単語 ${all.length} 語 · 漢字 ${kanjiCount} 字</p></div>
     <div class="vocab-tools">
-      <label class="search-box">${icon('search')}<input class="input" id="vq" placeholder="ค้นหาคำ / คำอ่าน / ความหมาย" value="${esc(S.vq)}"></label>
-      <select class="input" id="vsong"><option value="">ทุกเพลง</option>${S.songs.filter((s) => s.vocab?.length).map((s) => `<option value="${s.id}" ${S.vsong === s.id ? 'selected' : ''}>${esc(s.title)} (${s.vocab.length})</option>`).join('')}</select>
+      <label class="search-box">${icon('search')}<input class="input" id="vq" placeholder="単語・読み・意味で検索" value="${esc(S.vq)}"></label>
+      <select class="input" id="vsong"><option value="">すべての曲</option>${S.songs.filter((s) => s.vocab?.length).map((s) => `<option value="${s.id}" ${S.vsong === s.id ? 'selected' : ''}>${esc(s.title)} (${s.vocab.length})</option>`).join('')}</select>
     </div>
     ${list.length ? `<div class="vocab-grid">${list.map((v, i) => `<button class="card vcard" data-act="vocab-open" data-sid="${v.songId}" data-vid="${v.id}" style="animation-delay:${Math.min(i, 20) * 0.02}s">
       <div class="w">${v.furigana ? rubyFromFurigana(v.furigana, v.word) : esc(v.word)}</div>
       <div class="th">${esc(v.meaningTh || '—')}</div>
       <div class="en">${esc(v.senses?.[0]?.glosses?.slice(0, 2).join('; ') || '')}</div>
       <div class="song">${icon('music')} ${esc(v.songTitle)}</div></button>`).join('')}</div>`
-      : `<div class="empty"><div class="big">単</div><h3>${all.length ? 'ไม่พบคำที่ค้นหา' : 'ยังไม่มีคำศัพท์'}</h3><p>${all.length ? '' : 'เปิดเพลง แล้วลากคลุมคำญี่ปุ่นในเนื้อเพลงเพื่อค้นหาและบันทึก'}</p></div>`}
+      : `<div class="empty"><div class="big">単</div><h3>${all.length ? '該当する単語がありません' : 'まだ単語がありません'}</h3><p>${all.length ? '' : '曲を開いて歌詞の単語を選択し、検索・保存しましょう'}</p></div>`}
   </div>`;
   const vq = $('#vq');
   vq.addEventListener('input', debounce(() => { S.vq = vq.value; const p = vq.selectionStart; renderVocabPage(); const n = $('#vq'); n.focus(); n.setSelectionRange(p, p); }, 200));
@@ -1224,7 +1224,7 @@ function vocabModal(songId, vid) {
 
 /* ═══════════════ backup ═══════════════ */
 function exportData() {
-  download(`utayaku-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'utayaku', version: 1, songs: S.songs }, null, 2));
+  download(`kashiyaku-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'utayaku', version: 1, songs: S.songs }, null, 2));
 }
 // เพลงที่ค้างอยู่ในโหมดทดลอง (localStorage ของเบราว์เซอร์นี้) — ไว้ย้ายขึ้น Firebase
 function localSongs() {
@@ -1232,13 +1232,13 @@ function localSongs() {
 }
 async function importLocal() {
   const songs = localSongs();
-  if (!songs.length) return toast('ไม่มีเพลงในโหมดทดลอง');
+  if (!songs.length) return toast('お試しモードの曲はありません');
   const dup = songs.filter((s) => S.songs.some((x) => x.id === s.id)).length;
-  if (!(await confirmDialog(`ย้าย ${songs.length} เพลงจากโหมดทดลองขึ้นออนไลน์?${dup ? ` (ทับของเดิม ${dup} เพลง)` : ''} ข้อมูลในโหมดทดลองยังอยู่ ไม่ถูกลบ`, { ok: 'ย้ายเลย' }))) return;
+  if (!(await confirmDialog(`お試しモードの ${songs.length} 曲をオンラインに移行しますか？${dup ? `（既存の ${dup} 曲を上書き）` : ''} お試しモードのデータは削除されません`, { ok: '移行する' }))) return;
   try {
     for (const s of songs) await S.store.saveSong(s);
-    toast(`ย้าย ${songs.length} เพลงขึ้นออนไลน์แล้ว`, 'ok');
-  } catch (e) { console.error(e); toast('ย้ายไม่สำเร็จ: ' + (e.code || e.message), 'err'); }
+    toast(`${songs.length} 曲をオンラインに移行しました`, 'ok');
+  } catch (e) { console.error(e); toast('移行に失敗しました: ' + (e.code || e.message), 'err'); }
 }
 function importData() {
   const inp = document.createElement('input');
@@ -1247,12 +1247,12 @@ function importData() {
     try {
       const data = JSON.parse(await inp.files[0].text());
       const songs = data.songs || [];
-      if (!songs.length) return toast('ไม่พบข้อมูลเพลงในไฟล์', 'err');
+      if (!songs.length) return toast('ファイルに曲データがありません', 'err');
       const dup = songs.filter((s) => S.songs.some((x) => x.id === s.id)).length;
-      if (!(await confirmDialog(`นำเข้า ${songs.length} เพลง${dup ? ` (ทับของเดิม ${dup} เพลง)` : ''}?`, { ok: 'นำเข้า' }))) return;
+      if (!(await confirmDialog(`${songs.length} 曲をインポートしますか？${dup ? `（既存の ${dup} 曲を上書き）` : ''}`, { ok: 'インポート' }))) return;
       for (const s of songs) await S.store.saveSong(s);
-      toast(`นำเข้า ${songs.length} เพลงแล้ว`, 'ok');
-    } catch (e) { console.error(e); toast('ไฟล์ไม่ถูกต้อง', 'err'); }
+      toast(`${songs.length} 曲をインポートしました`, 'ok');
+    } catch (e) { console.error(e); toast('ファイルが正しくありません', 'err'); }
   };
   inp.click();
 }
@@ -1279,7 +1279,7 @@ function bindGlobal() {
       case 'usermenu': return userMenu(t);
       case 'signin': return signIn();
       case 'signout': $('.menu')?.remove(); await S.store.signOut(); return;
-      case 'copyuid': navigator.clipboard?.writeText(S.user.uid); return toast('คัดลอก UID แล้ว', 'ok');
+      case 'copyuid': navigator.clipboard?.writeText(S.user.uid); return toast('UID をコピーしました', 'ok');
       case 'newsong': $('.menu')?.remove(); return songInfoModal();
       case 'export': $('.menu')?.remove(); return exportData();
       case 'import-local': $('.menu')?.remove(); return importLocal();
@@ -1289,14 +1289,14 @@ function bindGlobal() {
       case 'songinfo': return songInfoModal(cur());
       case 'delsong': {
         const s = cur();
-        if (!(await confirmDialog(`ลบเพลง「${esc(s.title)}」พร้อมคำแปล คำศัพท์ และความเห็นทั้งหมด? ย้อนกลับไม่ได้`, { danger: true, ok: 'ลบถาวร' }))) return;
+        if (!(await confirmDialog(`「${esc(s.title)}」を翻訳・単語・コメントごと削除しますか？元に戻せません`, { danger: true, ok: '完全に削除' }))) return;
         saveNow.pending() && saveNow.flush();
         const id = s.id; S.draft = null;
         location.hash = '#/';
         await S.store.deleteSong(id);
-        return toast('ลบเพลงแล้ว');
+        return toast('曲を削除しました');
       }
-      case 'share': navigator.clipboard?.writeText(location.href.replace(/\/edit$/, '')); return toast('คัดลอกลิงก์แล้ว', 'ok');
+      case 'share': navigator.clipboard?.writeText(location.href.replace(/\/edit$/, '')); return toast('リンクをコピーしました', 'ok');
       case 'mode-read': location.hash = `#/song/${S.songId}`; return;
       case 'mode-edit': location.hash = `#/song/${S.songId}/edit`; return;
       case 'p-toggle': return S.player?.toggle();
@@ -1306,22 +1306,22 @@ function bindGlobal() {
         S.loop = !S.loop;
         S.loopSid = S.activeSid || S.loopSid || cur()?.sections.find((x) => x.time != null)?.id;
         t.classList.toggle('on', S.loop);
-        return toast(S.loop ? 'เล่นวนท่อนปัจจุบัน' : 'ปิดเล่นวน');
+        return toast(S.loop ? '現在のパートをリピート' : 'リピート解除');
       case 'follow': S.follow = !S.follow; lsSet('follow', S.follow); t.classList.toggle('on', S.follow); return;
       case 'seek': case 'goto': {
         const s = cur()?.sections.find((x) => x.id === t.dataset.sid);
         if (act === 'goto') document.getElementById('sec-' + t.dataset.sid)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         if (s?.time != null && S.player) { S.player.seek(s.time, true); if (S.loop) S.loopSid = s.id; }
-        else if (act === 'seek') toast('ท่อนนี้ยังไม่ได้ตั้งเวลา');
+        else if (act === 'seek') toast('このパートはタイミング未設定です');
         return;
       }
       case 'settime': {
-        if (!S.player?.ready) return toast('ยังไม่มีวิดีโอ หรือวิดีโอยังโหลดไม่เสร็จ');
+        if (!S.player?.ready) return toast('動画がないか、まだ読み込み中です');
         sec.time = Math.round(S.player.time * 100) / 100;
         touch(); return;
       }
       case 'add-sec': case 'insert-sec': {
-        const n = newSection(`ท่อน ${S.draft.sections.length + 1}`);
+        const n = newSection(`パート ${S.draft.sections.length + 1}`);
         if (act === 'insert-sec') S.draft.sections.splice(+t.dataset.idx, 0, n); else S.draft.sections.push(n);
         touch(); renderMain();
         setTimeout(() => { const el = document.getElementById('sec-' + n.id); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('.ta.jp', el)?.focus(); }, 30);
@@ -1335,7 +1335,7 @@ function bindGlobal() {
         return;
       }
       case 'sec-del': {
-        if ((sec.jp || sec.th) && !(await confirmDialog(`ลบท่อน「${esc(sec.label || 'ไม่มีชื่อ')}」?`, { danger: true, ok: 'ลบ' }))) return;
+        if ((sec.jp || sec.th) && !(await confirmDialog(`パート「${esc(sec.label || '無題')}」を削除しますか？`, { danger: true, ok: '削除' }))) return;
         S.draft.sections = S.draft.sections.filter((x) => x !== sec); touch(); renderMain(); return;
       }
       case 'cmt-toggle': {
@@ -1345,8 +1345,8 @@ function bindGlobal() {
         return;
       }
       case 'cmt-del':
-        if (!(await confirmDialog('ลบความเห็นนี้?', { danger: true, ok: 'ลบ' }))) return;
-        try { await S.store.deleteComment(S.songId, t.dataset.cid); } catch { toast('ลบไม่สำเร็จ', 'err'); }
+        if (!(await confirmDialog('このコメントを削除しますか？', { danger: true, ok: '削除' }))) return;
+        try { await S.store.deleteComment(S.songId, t.dataset.cid); } catch { toast('削除に失敗しました', 'err'); }
         return;
       case 'panel-open': return openPanel();
       case 'panel-close': return closePanel();
@@ -1357,7 +1357,7 @@ function bindGlobal() {
       case 'sync-exit': S.sync = null; renderMain(); return;
       case 'sync-restart': S.sync.ptr = 0; S.player?.seek(0, true); return renderSync($('#song-main'));
       case 'sync-clear':
-        if (!(await confirmDialog('ล้างเวลาของทุกบรรทัดในเพลงนี้?', { danger: true, ok: 'ล้าง' }))) return;
+        if (!(await confirmDialog('この曲のすべての行のタイミングを消去しますか？', { danger: true, ok: '消去' }))) return;
         S.draft.sections.forEach((x) => (x.lineTimes = []));
         S.sync.ptr = 0; touch(); return renderSync($('#song-main'));
       case 'sync-goto': {
@@ -1371,7 +1371,7 @@ function bindGlobal() {
       case 'jp-edit': {
         const editing = S.jpEdit.has(sec.id) || !(sec.jp || '').trim();
         if (editing) {
-          if (!(sec.jp || '').trim()) { toast('ใส่เนื้อเพลงญี่ปุ่นก่อนนะ'); $('.ta.jp', card)?.focus(); return; }
+          if (!(sec.jp || '').trim()) { toast('先に歌詞を入力してください'); $('.ta.jp', card)?.focus(); return; }
           S.jpEdit.delete(sec.id); rerenderCard(sec, '.thl');
         } else { S.jpEdit.add(sec.id); rerenderCard(sec, '.ta.jp'); }
         return;
@@ -1379,7 +1379,7 @@ function bindGlobal() {
       case 'sel-lookup': { const text = $('#selpop').dataset.text; hideSelPop(); getSelection().removeAllRanges(); return lookup(text, text); }
       case 'open-saved': S.savedView = t.dataset.vid; return renderPanel();
       case 'saved-back': S.savedView = null; return renderPanel();
-      case 'audio': { const a = new Audio(t.dataset.src); a.play().catch(() => toast('เล่นเสียงไม่ได้')); return; }
+      case 'audio': { const a = new Audio(t.dataset.src); a.play().catch(() => toast('音声を再生できません')); return; }
       case 'vocab-open': return vocabModal(t.dataset.sid, t.dataset.vid);
     }
   });
@@ -1432,7 +1432,7 @@ function bindGlobal() {
     try {
       await S.store.addComment(S.songId, { sectionId: form.dataset.sid, text: text.slice(0, 1000), uid: S.user.uid, name: S.user.name, photo: S.user.photo || '', createdAt: Date.now() });
       ta.value = '';
-    } catch (err) { console.error(err); toast('ส่งความเห็นไม่สำเร็จ', 'err'); }
+    } catch (err) { console.error(err); toast('コメントの送信に失敗しました', 'err'); }
     btn.disabled = false;
   });
   document.addEventListener('paste', (e) => {
@@ -1446,7 +1446,7 @@ function bindGlobal() {
     lines.forEach((l, k) => { const r = rows[k0 + k]; if (!r) return; r.value = l; setThLine(sec, +r.dataset.li, l); autosize(r); });
     const over = k0 + lines.length - rows.length;
     updateCount(sec); touch();
-    toast(over > 0 ? `วางแล้ว · เกินมา ${over} บรรทัด ไม่ได้ใส่` : `วางคำแปล ${lines.length} บรรทัดแล้ว`, over > 0 ? '' : 'ok');
+    toast(over > 0 ? `貼り付けました · ${over} 行は入りきりませんでした` : `${lines.length} 行の訳を貼り付けました`, over > 0 ? '' : 'ok');
   });
   document.addEventListener('keydown', (e) => {
     if (e.target.classList?.contains('thl') && !e.isComposing) {
